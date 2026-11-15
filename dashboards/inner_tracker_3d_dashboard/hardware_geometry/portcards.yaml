@@ -1,0 +1,9 @@
+# Real board IDs and explicit module connections only. No boards populated yet.
+# Example (uncomment and replace the board ID; module must exist in module YAML):
+# PC-YOUR-SERIAL:
+#   slot: "TBPX:+z:right:W1:R1:C1"
+#   connections:
+#     - module: "E4-1069"
+#       lpgbt: 0
+# lpGBT indices: 0, 1, 2. Multiple modules may use a bank; this is not a pinout.
+{}

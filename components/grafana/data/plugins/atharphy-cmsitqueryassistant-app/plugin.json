@@ -1,0 +1,50 @@
+{
+    "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+    "type": "app",
+    "name": "CMSIT Query Assistant",
+    "id": "atharphy-cmsitqueryassistant-app",
+    "info": {
+        "keywords": [
+            "cmsit",
+            "prometheus",
+            "assistant",
+            "monitoring"
+        ],
+        "description": "Natural-language Prometheus queries for CMSIT monitoring data.",
+        "author": {
+            "name": "Atharphy"
+        },
+        "logos": {
+            "small": "img/logo.svg",
+            "large": "img/logo.svg"
+        },
+        "screenshots": [],
+        "version": "1.3.11",
+        "updated": "2026-07-30"
+    },
+    "includes": [
+        {
+            "type": "page",
+            "name": "CMSIT Query Assistant",
+            "path": "/a/atharphy-cmsitqueryassistant-app/home",
+            "addToNav": true,
+            "defaultNav": true
+        }
+    ],
+    "dependencies": {
+        "grafanaDependency": ">=12.3.0",
+        "plugins": [
+            {
+                "id": "grafana-assistant-app",
+                "type": "app",
+                "name": "Grafana Assistant"
+            },
+            {
+                "id": "volkovlabs-echarts-panel",
+                "type": "panel",
+                "name": "Business Charts"
+            }
+        ]
+    },
+    "buildMode": "production"
+}

@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+# One-time setup: downloads Prometheus, Pushgateway and Grafana at the
+# pinned versions in config/paths.conf, installs the community plugin the
+# dashboards need, and renders prometheus.yml + Grafana's provisioning files
+# from the templates in this repo using the paths you set in paths.conf.
+#
+# Safe to re-run: it skips anything already installed. Use
+# bin/update_stack.sh instead when you want to move to a newer pinned
+# version later.
+set -euo pipefail
+
+BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC1091
+source "${BIN_DIR}/../lib/common.sh"
+
+OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
+ARCH_RAW="$(uname -m)"
+case "${ARCH_RAW}" in
+  x86_64|amd64) ARCH="amd64" ;;
+  arm64|aarch64) ARCH="arm64" ;;
+  *) echo "ERROR: unsupported architecture ${ARCH_RAW}" >&2; exit 1 ;;
+esac
+
+download_and_extract() {
+  # download_and_extract <url> <dest-dir>
+  local url="$1" dest="$2" tmp
+  tmp="$(mktemp -d)"
+  echo "Downloading ${url} ..."
+  curl -fL --progress-bar -o "${tmp}/archive" "${url}"
+  mkdir -p "${dest}"
+  tar -xzf "${tmp}/archive" -C "${tmp}"
+  # Every one of these release tarballs extracts to a single top-level dir.
+  local extracted
+  extracted="$(find "${tmp}" -mindepth 1 -maxdepth 1 -type d | head -1)"
+  cp -R "${extracted}/." "${dest}/"
+  rm -rf "${tmp}"
+}
+
+render_template() {
+  # render_template <template-file> <output-file> VAR1=val1 VAR2=val2 ...
+  local template="$1" output="$2"
+  shift 2
+  local sed_args=()
+  for pair in "$@"; do
+    local key="${pair%%=*}" value="${pair#*=}"
+    sed_args+=(-e "s|__${key}__|${value}|g")
+  done
+  sed "${sed_args[@]}" "${template}" > "${output}"
+}
+
+echo "=== Prometheus ==="
+PROM_DIR="${STACK_ROOT}/components/prometheus"
+if [[ ! -x "${PROM_DIR}/prometheus" ]]; then
+  PROM_URL="https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/prometheus-${PROMETHEUS_VERSION}.${OS}-${ARCH}.tar.gz"
+  download_and_extract "${PROM_URL}" "${PROM_DIR}"
+else
+  echo "Already installed at ${PROM_DIR}/prometheus"
+fi
+mkdir -p "${PROM_DIR}/data"
+render_template "${PROM_DIR}/prometheus.yml.template" "${PROM_DIR}/prometheus.yml" \
+  PROMETHEUS_SCRAPE_INTERVAL="${PROMETHEUS_SCRAPE_INTERVAL}" \
+  PROMETHEUS_SCRAPE_TIMEOUT="${PROMETHEUS_SCRAPE_TIMEOUT}" \
+  PROMETHEUS_EVALUATION_INTERVAL="${PROMETHEUS_EVALUATION_INTERVAL}" \
+  EXPORTER_LISTEN_ADDRESS="${EXPORTER_LISTEN_ADDRESS}" \
+  EXPORTER_PORT="${EXPORTER_PORT}"
+echo "Rendered ${PROM_DIR}/prometheus.yml"
+
+echo "=== Pushgateway ==="
+if [[ "${PUSHGATEWAY_ENABLED:-false}" == "true" ]]; then
+  PG_DIR="${STACK_ROOT}/components/pushgateway"
+  if [[ ! -x "${PG_DIR}/pushgateway" ]]; then
+    PG_URL="https://github.com/prometheus/pushgateway/releases/download/v${PUSHGATEWAY_VERSION}/pushgateway-${PUSHGATEWAY_VERSION}.${OS}-${ARCH}.tar.gz"
+    download_and_extract "${PG_URL}" "${PG_DIR}"
+  else
+    echo "Already installed at ${PG_DIR}/pushgateway"
+  fi
+else
+  echo "PUSHGATEWAY_ENABLED is not 'true' - skipping."
+fi
+
+echo "=== Grafana ==="
+GRAFANA_DIR="${STACK_ROOT}/components/grafana"
+if [[ ! -x "${GRAFANA_DIR}/bin/grafana" ]]; then
+  GRAFANA_URL="https://dl.grafana.com/oss/release/grafana-${GRAFANA_VERSION}.linux-${ARCH}.tar.gz"
+  [[ "${OS}" == "darwin" ]] && GRAFANA_URL="https://dl.grafana.com/oss/release/grafana-${GRAFANA_VERSION}.darwin-${ARCH}.tar.gz"
+  TMP_GRAFANA="$(mktemp -d)"
+  download_and_extract "${GRAFANA_URL}" "${TMP_GRAFANA}"
+  # Copy everything except data/ and conf/provisioning - this repo already
+  # ships our own plugins under data/plugins and our own provisioning
+  # templates, and we don't want the stock tarball's samples to clobber them.
+  for entry in "${TMP_GRAFANA}"/*; do
+    name="$(basename "${entry}")"
+    case "${name}" in
+      data) continue ;;
+      conf)
+        mkdir -p "${GRAFANA_DIR}/conf"
+        for conf_entry in "${entry}"/*; do
+          conf_name="$(basename "${conf_entry}")"
+          [[ "${conf_name}" == "provisioning" ]] && continue
+          cp -R "${conf_entry}" "${GRAFANA_DIR}/conf/"
+        done
+        ;;
+      *) cp -R "${entry}" "${GRAFANA_DIR}/" ;;
+    esac
+  done
+  rm -rf "${TMP_GRAFANA}"
+else
+  echo "Already installed at ${GRAFANA_DIR}/bin/grafana"
+fi
+
+mkdir -p "${GRAFANA_DIR}/data/provisioned-dashboards"/{cmsit-parts,cmsit-interactive,cmsit-legacy,cmsit-details,cmsit-inner-tracker-3d}
+mkdir -p "${GRAFANA_DIR}/conf/provisioning/dashboards" "${GRAFANA_DIR}/conf/provisioning/datasources"
+
+for name in cmsit-parts cmsit-interactive cmsit-legacy cmsit-details cmsit-inner-tracker-3d; do
+  render_template \
+    "${GRAFANA_DIR}/provisioning/dashboards/${name}.yaml.template" \
+    "${GRAFANA_DIR}/conf/provisioning/dashboards/${name}.yaml" \
+    GRAFANA_HOME="${GRAFANA_DIR}"
+done
+
+PROM_HOST="${PROMETHEUS_LISTEN_ADDRESS%:*}"
+PROM_PORT="${PROMETHEUS_LISTEN_ADDRESS##*:}"
+[[ "${PROM_HOST}" == "0.0.0.0" || -z "${PROM_HOST}" ]] && PROM_HOST="localhost"
+render_template \
+  "${GRAFANA_DIR}/provisioning/datasources/cmsit-dashboards.yaml.template" \
+  "${GRAFANA_DIR}/conf/provisioning/datasources/cmsit-dashboards.yaml" \
+  PROMETHEUS_LISTEN_ADDRESS_HOST="${PROM_HOST}" \
+  PROMETHEUS_LISTEN_ADDRESS_PORT="${PROM_PORT}"
+echo "Rendered Grafana provisioning under ${GRAFANA_DIR}/conf/provisioning"
+
+# Seed the one dashboard JSON sync_dashboards.py can't create from scratch -
+# it only ever edits an existing provisioned 3D panel, never creates one.
+SEED_3D="${GRAFANA_DIR}/data/provisioned-dashboards/cmsit-inner-tracker-3d/cmsit-inner-tracker-3d.json"
+if [[ ! -f "${SEED_3D}" ]]; then
+  SEED_SOURCE="${STACK_ROOT}/dashboards/inner_tracker_3d_dashboard/seed/cmsit-inner-tracker-3d.json"
+  if [[ -f "${SEED_SOURCE}" ]]; then
+    cp "${SEED_SOURCE}" "${SEED_3D}"
+    echo "Seeded ${SEED_3D}"
+  else
+    echo "WARNING: no seed 3D dashboard JSON found at ${SEED_SOURCE}." >&2
+    echo "The first sync_dashboards.py run will fail with 'No provisioned 3D panel found' until one exists there." >&2
+  fi
+fi
+
+echo "=== volkovlabs-echarts-panel plugin ==="
+if [[ ! -d "${GRAFANA_DIR}/data/plugins/volkovlabs-echarts-panel" ]]; then
+  "${GRAFANA_DIR}/bin/grafana" cli \
+    --homepath="${GRAFANA_DIR}" \
+    --pluginsDir="${GRAFANA_DIR}/data/plugins" \
+    plugins install volkovlabs-echarts-panel 7.2.5
+else
+  echo "Already installed."
+fi
+
+chmod +x "${STACK_ROOT}"/bin/*.sh \
+  "${STACK_ROOT}"/components/*/*.sh \
+  "${STACK_ROOT}"/dashboards/shared_config/*.sh \
+  "${STACK_ROOT}"/dashboards/shared_config/*.py 2>/dev/null || true
+
+echo
+echo "Bootstrap complete. Custom plugins already bundled in this repo:"
+ls "${GRAFANA_DIR}/data/plugins"
+echo
+echo "Next: bin/start_all.sh"

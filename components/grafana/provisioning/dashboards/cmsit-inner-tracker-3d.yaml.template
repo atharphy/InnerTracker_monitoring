@@ -1,0 +1,13 @@
+apiVersion: 1
+providers:
+- name: CMSIT Inner Tracker 3D
+  orgId: 1
+  folder: InnerTracker
+  type: file
+  disableDeletion: false
+  allowUiUpdates: true
+  updateIntervalSeconds: 10
+  options:
+    path: __GRAFANA_HOME__/data/provisioned-dashboards/cmsit-inner-tracker-3d
+    foldersFromFilesStructure: false
+  folderUid: cmsit-innertracker

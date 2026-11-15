@@ -1,0 +1,9 @@
+apiVersion: 1
+datasources:
+  - name: CMSIT dashboard Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://__PROMETHEUS_LISTEN_ADDRESS_HOST__:__PROMETHEUS_LISTEN_ADDRESS_PORT__
+    isDefault: false
+    editable: true

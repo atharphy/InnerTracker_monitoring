@@ -1,0 +1,109 @@
+# Ph2_ACF CSV monitoring - gold-standard settings for this stack.
+#
+# This file is NOT read directly by this repo's scripts - it's the
+# monitoring config Ph2_ACF itself reads (normally at
+# <Ph2_ACF checkout>/settings/csvMonitoringSettings.conf). Copy it there,
+# adjust csv_output_directory / exporter_* / prometheus_server_url for your
+# setup, and point config/paths.conf's PH2ACF_MONITORING_CONFIG at the
+# result.
+#
+# Relative CSV paths are resolved from the hardware XML directory. A
+# rotation value of 0 disables that limit; the first enabled limit reached
+# rotates. CSV monitoring is switched on/off with the "csv" attribute on the
+# Monitoring node in the hardware XML, not from this file.
+csv_output_directory = monitoring_csv
+csv_rotate_size_mb = 100
+csv_rotate_minutes = 60
+csv_include_errors = true
+csv_register_allowlist = *
+virtual_register_config = settings/csvVirtualRegisters.conf
+
+# lpGBT values share the RD53 CSV and use LPGBT_<register> column names.
+lpgbt_csv_enabled = true
+lpgbt_csv_register_allowlist = *
+
+# Run the standalone DCA lookup before CMSITminiDAQ. auto reads
+# <xml-basename>.csv beside the XML. Missing-file policy: warn or abort.
+dca_mapping_file = auto
+dca_mapping_failure_policy = warn
+
+# Schedule options: always monitors throughout; percent monitors only inside
+# monitor_percent_windows using native RD53 scan progress. This is the
+# default, used by any calibration with no calibration.NAME.* entry of its
+# own below. A calibration's own entry always takes priority over this
+# default.
+monitor_schedule = always
+monitor_percent_windows = 0-10,20-30,40-60,70-80,90-100
+
+# These RD53 scans provide native completion progress. Uncomment a
+# calibration's two lines to only monitor inside its listed windows.
+#calibration.pixelalive.monitor_schedule = percent
+#calibration.pixelalive.monitor_percent_windows = 0-10,20-30,40-60,70-80,90-100
+#calibration.noise.monitor_schedule = percent
+#calibration.noise.monitor_percent_windows = 0-10,20-30,40-60,70-80,90-100
+#calibration.scurve.monitor_schedule = percent
+#calibration.scurve.monitor_percent_windows = 0-10,20-30,40-60,70-80,90-100
+#calibration.gain.monitor_schedule = percent
+#calibration.gain.monitor_percent_windows = 0-10,20-30,40-60,70-80,90-100
+#calibration.gainopt.monitor_schedule = percent
+#calibration.gainopt.monitor_percent_windows = 0-10,20-30,40-60,70-80,90-100
+#calibration.threqu.monitor_schedule = percent
+#calibration.threqu.monitor_percent_windows = 0-10,20-30,40-60,70-80,90-100
+#calibration.thrmin.monitor_schedule = percent
+#calibration.thrmin.monitor_percent_windows = 0-10,20-30,40-60,70-80,90-100
+#calibration.thradj.monitor_schedule = percent
+#calibration.thradj.monitor_percent_windows = 0-10,20-30,40-60,70-80,90-100
+#calibration.latency.monitor_schedule = percent
+#calibration.latency.monitor_percent_windows = 0-10,20-30,40-60,70-80,90-100
+#calibration.injdelay.monitor_schedule = percent
+#calibration.injdelay.monitor_percent_windows = 0-10,20-30,40-60,70-80,90-100
+#calibration.clkdelay.monitor_schedule = percent
+#calibration.clkdelay.monitor_percent_windows = 0-10,20-30,40-60,70-80,90-100
+#calibration.clockdelay.monitor_schedule = percent
+#calibration.clockdelay.monitor_percent_windows = 0-10,20-30,40-60,70-80,90-100
+#calibration.gendacdac.monitor_schedule = percent
+#calibration.gendacdac.monitor_percent_windows = 0-10,20-30,40-60,70-80,90-100
+
+# Open-ended modes do not publish a completion percentage.
+calibration.physics.monitor_schedule = always
+calibration.realtimemonitor.monitor_schedule = always
+
+# External exporter options define its path, HTTP listener, metrics route,
+# and CSV polling interval. They are not used by the Ph2_ACF process itself -
+# only by components/exporter/csv_exporter.py in this repo. Must keep the
+# exporter_ prefix on every one of these: the C++ MonitoringCsvWriter config
+# parser only passes through unrecognized keys starting with exporter_, and
+# aborts CMSITminiDAQ on anything else.
+exporter_path = /path/to/this/repo/components/exporter
+exporter_listen_address = localhost
+exporter_port = 9101
+exporter_metrics_path = /metrics
+exporter_scan_interval_seconds = 1
+exporter_promtool_path = /path/to/this/repo/components/prometheus/promtool
+exporter_backfill_directory = monitoring_backfill
+
+# A metric is published with the timestamp of the CSV row it actually came
+# from (not scrape time), so repeated scrapes of an unchanged value are
+# deduplicated instead of being re-recorded. exporter_stale_seconds
+# additionally drops a metric from /metrics once it has gone this long
+# without a new CSV row, so Prometheus marks the series stale on its next
+# scrape instead of Grafana showing a frozen value during
+# monitor_percent_windows gaps.
+exporter_stale_seconds = 10
+
+# Completed CSV files are removed only after every Prometheus below has
+# scraped and confirmed the exported generation via its API. Comma-separated:
+# a file is archived only once it is durably visible on ALL of them, not just
+# whichever answers first. Modes: keep, archive_after_ack, delete_after_ack.
+csv_cleanup_mode = archive_after_ack
+csv_archive_directory = archive
+csv_retention_hours = 168
+csv_acknowledgement = prometheus_api
+# Comma-separated list of every Prometheus server that scrapes this
+# exporter - typically this repo's own components/prometheus
+# (http://localhost:9090 by default; match PROMETHEUS_LISTEN_ADDRESS in
+# config/paths.conf) plus any remote Prometheus also configured to scrape
+# this exporter_listen_address:exporter_port directly.
+prometheus_server_url = http://localhost:9090
+csv_min_confirmed_scrapes = 2
+csv_exporter_source = auto

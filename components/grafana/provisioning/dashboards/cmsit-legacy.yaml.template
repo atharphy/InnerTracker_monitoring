@@ -1,0 +1,12 @@
+apiVersion: 1
+providers:
+- name: CMSIT Legacy
+  orgId: 1
+  folder: InnerTracker Legacy
+  folderUid: cmsit-innertracker-legacy
+  type: file
+  disableDeletion: true
+  allowUiUpdates: false
+  updateIntervalSeconds: 10
+  options:
+    path: __GRAFANA_HOME__/data/provisioned-dashboards/cmsit-legacy

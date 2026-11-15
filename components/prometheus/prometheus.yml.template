@@ -1,0 +1,31 @@
+# Rendered from this template by bin/bootstrap.sh / bin/update_stack.sh into
+# components/prometheus/prometheus.yml. Edit config/paths.conf, not this
+# file's rendered output, unless you need a one-off local tweak.
+global:
+  scrape_interval: __PROMETHEUS_SCRAPE_INTERVAL__
+  scrape_timeout: __PROMETHEUS_SCRAPE_TIMEOUT__
+  evaluation_interval: __PROMETHEUS_EVALUATION_INTERVAL__
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+rule_files: []
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          app: "prometheus"
+
+  # Ph2_ACF RealtimeMonitor HTTP exporter (components/exporter)
+  - job_name: "realtimemonitor"
+    scrape_interval: __PROMETHEUS_SCRAPE_INTERVAL__
+    scrape_timeout: __PROMETHEUS_SCRAPE_TIMEOUT__
+    static_configs:
+      - targets: ["__EXPORTER_LISTEN_ADDRESS__:__EXPORTER_PORT__"]
+        labels:
+          app: "cmsit"
+          calibration: "realtimemonitor"

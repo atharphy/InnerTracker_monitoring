@@ -1,0 +1,78 @@
+# Ph2_ACF monitoring stack configuration
+#
+# Copy this file to paths.conf (same directory) and fill in the paths for
+# your own machine. paths.conf is gitignored on purpose: it's local to each
+# install. Every script under bin/ and components/ sources this file.
+#
+#   cp config/paths.conf.example config/paths.conf
+#   vim config/paths.conf
+#   bin/bootstrap.sh      # one-time: downloads/installs Grafana, Prometheus,
+#                          # Pushgateway and renders config from the paths below
+#   bin/start_all.sh
+
+# ===========================================================================
+# Ph2_ACF itself
+# ===========================================================================
+
+# Path to the Ph2_ACF monitoring config consumed by csv_exporter.py. This is
+# normally <your Ph2_ACF checkout>/settings/csvMonitoringSettings.conf — see
+# settings/csvMonitoringSettings.conf.template in this repo for the exporter_*
+# keys that must be present in it (and the gold-standard values to use).
+PH2ACF_MONITORING_CONFIG=/path/to/Ph2_ACF/settings/csvMonitoringSettings.conf
+
+# Directory where Ph2_ACF actually writes its monitoring CSVs. Leave blank to
+# use whatever csv_output_directory in the config above resolves to.
+PH2ACF_MONITORING_CSV=
+
+# ===========================================================================
+# Prometheus exporter (components/exporter)
+# ===========================================================================
+
+EXPORTER_LISTEN_ADDRESS=localhost
+EXPORTER_PORT=9101
+EXPORTER_METRICS_PATH=/metrics
+
+# ===========================================================================
+# Prometheus (components/prometheus)
+# ===========================================================================
+
+PROMETHEUS_LISTEN_ADDRESS=0.0.0.0:9090
+# Gold-standard timing (see docs/PROMETHEUS_TIMING.md) - do not loosen these
+# without a reason; a metric that stops updating should disappear from
+# graphs within ~3s instead of Prometheus's 5m default lookback holding the
+# last value on screen.
+PROMETHEUS_SCRAPE_INTERVAL=1s
+PROMETHEUS_SCRAPE_TIMEOUT=1s
+PROMETHEUS_EVALUATION_INTERVAL=1s
+PROMETHEUS_LOOKBACK_DELTA=3s
+PROMETHEUS_VERSION=3.13.0
+
+# ===========================================================================
+# Pushgateway (components/pushgateway) - optional, only needed if this
+# machine also acts as a cabling-DB VM feeding a remote-write receiver
+# ===========================================================================
+
+PUSHGATEWAY_ENABLED=false
+PUSHGATEWAY_LISTEN_ADDRESS=0.0.0.0:9096
+PUSHGATEWAY_VERSION=1.11.0
+
+# ===========================================================================
+# Grafana (components/grafana)
+# ===========================================================================
+
+GRAFANA_HTTP_PORT=3000
+GRAFANA_VERSION=13.1.0
+GRAFANA_UNSIGNED_PLUGINS=atharphy-cmsitinnertracker3d-panel
+
+# ===========================================================================
+# Cabling DB -> geometry YAML sync (components/cabling_db)
+# ===========================================================================
+
+# Leave CABLING_DB_HOST empty when the cabling DB (and export.py tooling)
+# live on this same machine. Set it to an SSH alias/hostname (configured in
+# ~/.ssh/config, key-based auth, no passphrase prompt) when the cabling DB
+# lives on a separate machine (e.g. a VM) that this host can reach over SSH.
+CABLING_DB_HOST=
+CABLING_DB_EXPORT_DIR=/path/to/export_db
+CABLING_SYNC_INTERVAL=60
+

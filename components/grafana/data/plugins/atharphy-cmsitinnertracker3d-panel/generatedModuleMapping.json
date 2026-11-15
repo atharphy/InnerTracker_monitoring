@@ -1,0 +1,26 @@
+{
+  "E4-1069": {
+    "subdetector": "TBPX",
+    "layer": 3,
+    "signed_ladder": 1,
+    "z_side": "z+",
+    "module_index": 1,
+    "chips": {
+      "0": "706705",
+      "1": "705617",
+      "2": "707217",
+      "3": "707633"
+    }
+  },
+  "ITMOD-B1p-L4K-002-030": {
+    "subdetector": "TBPX",
+    "layer": 1,
+    "signed_ladder": 1,
+    "z_side": "z+",
+    "module_index": 2,
+    "chips": {
+      "0": "46929",
+      "1": "46769"
+    }
+  }
+}

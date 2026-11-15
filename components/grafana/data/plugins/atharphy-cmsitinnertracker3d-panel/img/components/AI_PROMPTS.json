@@ -1,0 +1,44 @@
+[
+  {
+    "key": "tbpx-l1",
+    "path": "/Users/atharahmad/.codex/generated_images/01a11e0b-69ec-72e2-803e-ad8a4a772830/exec-02b5d30b-cb7f-412f-9611-2655edb6b650.png",
+    "prompt": "Use case: background-extraction. Edit target: supplied embedded CMS presentation photograph. Extract ONLY the brown TBPX L1 rectangular module in the middle-lower part of the image, ABOVE the green L2 module, including its left gold tab, two metal rails and connectors. Remove all surrounding captions, phone UI, other photos, paper and background to true transparent alpha. Preserve the original photographed circuit traces, electronic components, board silhouette, tiny markings, colours, hardware placement and orientation exactly; do not redraw, invent, reconstruct or replace any hardware. Tight crop with only a small transparent margin; object fills canvas. Fidelity is paramount: this is a scientific texture asset, not a reimagined product render.",
+    "source": "PSD14_CMSIT_Bardelli.pdf page 8 module photograph"
+  },
+  {
+    "key": "tbpx-l2",
+    "path": "/Users/atharahmad/.codex/generated_images/01a11e0b-69ec-72e2-803e-ad8a4a772830/exec-e4a2ce63-62a8-4636-b15d-b98482a68fab.png",
+    "prompt": "Use case: background-extraction. Edit target: supplied embedded CMS presentation photograph. Extract ONLY the green TBPX L2 rectangular module near the bottom, BELOW the brown L1 module, including its left gold tab, metal rails and connectors. Remove all surrounding captions, phone UI, other photos, paper and background to true transparent alpha. Preserve the original photographed circuit traces, electronic components, board silhouette, tiny markings, colours, hardware placement and orientation exactly; do not redraw, invent, reconstruct or replace any hardware. Tight crop with only a small transparent margin; object fills canvas. Fidelity is paramount: this is a scientific texture asset, not a reimagined product render.",
+    "source": "PSD14_CMSIT_Bardelli.pdf page 8 module photograph"
+  },
+  {
+    "key": "tbpx-quad",
+    "path": "/Users/atharahmad/.codex/generated_images/01a11e0b-69ec-72e2-803e-ad8a4a772830/exec-5e6f3d47-e1de-458b-8e7d-fde2c2470dc8.png",
+    "prompt": "Use case: background-extraction. Edit target: supplied embedded CMS presentation photograph. Extract ONLY the large isolated green TBPX 2x2 module in the lower half, including the left white connector and right protruding green/gold tab, excluding all neighbouring modules and captions. Remove all surrounding captions, phone UI, other photos, paper and background to true transparent alpha. Preserve the original photographed circuit traces, electronic components, board silhouette, tiny markings, colours, hardware placement and orientation exactly; do not redraw, invent, reconstruct or replace any hardware. Tight crop with only a small transparent margin; object fills canvas. Fidelity is paramount: this is a scientific texture asset, not a reimagined product render.",
+    "source": "PSD14_CMSIT_Bardelli.pdf page 8 module photograph"
+  },
+  {
+    "key": "tfpx-double",
+    "path": "/Users/atharahmad/.codex/generated_images/01a11e0b-69ec-72e2-803e-ad8a4a772830/exec-ce2107aa-2f07-4f40-b946-56e88e17d940.png",
+    "prompt": "Use case: background-extraction. Edit target: supplied embedded CMS presentation photograph. Extract ONLY the narrow rectangular TFPX 1x2 module in the middle, ABOVE the large square 2x2 module, including its gold tab at the right, white connector, silver patch and PCB components. Remove all surrounding captions, phone UI, other photos, paper and background to true transparent alpha. Preserve the original photographed circuit traces, electronic components, board silhouette, tiny markings, colours, hardware placement and orientation exactly; do not redraw, invent, reconstruct or replace any hardware. Tight crop with only a small transparent margin; object fills canvas. Fidelity is paramount: this is a scientific texture asset, not a reimagined product render.",
+    "source": "PSD14_CMSIT_Bardelli.pdf page 8 module photograph"
+  },
+  {
+    "key": "tfpx-quad",
+    "path": "/Users/atharahmad/.codex/generated_images/01a11e0b-69ec-72e2-803e-ad8a4a772830/exec-a0e92ff4-8dd8-4430-913a-bf49490a4b14.png",
+    "prompt": "Use case: background-extraction. Edit target: supplied embedded CMS presentation photograph. Extract ONLY the large square green TFPX 2x2 module in the lower part, BELOW the narrow 1x2 module, including its protruding left tab, white connector and silver patch. Remove all surrounding captions, phone UI, other photos, paper and background to true transparent alpha. Preserve the original photographed circuit traces, electronic components, board silhouette, tiny markings, colours, hardware placement and orientation exactly; do not redraw, invent, reconstruct or replace any hardware. Tight crop with only a small transparent margin; object fills canvas. Fidelity is paramount: this is a scientific texture asset, not a reimagined product render.",
+    "source": "PSD14_CMSIT_Bardelli.pdf page 8 module photograph"
+  },
+  {
+    "key": "portcard-tepx",
+    "path": "/Users/atharahmad/.codex/generated_images/01a11e0b-69ec-72e2-803e-ad8a4a772830/exec-ec202618-16b9-4d49-a377-36b8dea11003.png",
+    "prompt": "Use case: background-extraction. Edit target: supplied embedded CMS presentation photograph. Extract ONLY the single green TEPX portcard PCB, including mounting ears, gold holes, connector and all components. The large rectangular opening near left-centre is a hole: make its white background transparent too. Remove all surrounding captions, phone UI, other photos, paper and background to true transparent alpha. Preserve the original photographed circuit traces, electronic components, board silhouette, tiny markings, colours, hardware placement and orientation exactly; do not redraw, invent, reconstruct or replace any hardware. Tight crop with only a small transparent margin; object fills canvas. Fidelity is paramount: this is a scientific texture asset, not a reimagined product render.",
+    "source": "CMS_Phase2_Inner_Tracker_system_tests_semifinal-010926-1722.pdf page 4 TEPX portcard photograph"
+  },
+  {
+    "key": "tepx_image_result",
+    "path": "/Users/atharahmad/.codex/generated_images/01a11e0b-69ec-72e2-803e-ad8a4a772830/exec-561e072f-04c2-4b2f-8321-40c8f2fc2862.png",
+    "prompt": "Extract the TEPX module photograph with transparent background; preserve hardware.",
+    "source": "PSD14_CMSIT_Bardelli.pdf page 8 module photograph"
+  }
+]

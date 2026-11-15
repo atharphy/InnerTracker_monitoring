@@ -1,0 +1,43 @@
+# Local configuration - every install fills this in for itself.
+config/paths.conf
+
+# Downloaded/installed binaries and runtime state - fetched by bin/bootstrap.sh.
+components/prometheus/prometheus
+components/prometheus/promtool
+components/prometheus/data/
+components/prometheus/*.log
+components/prometheus/*.pid
+components/prometheus/prometheus.yml
+
+components/pushgateway/pushgateway
+components/pushgateway/data/
+components/pushgateway/*.log
+components/pushgateway/*.pid
+
+# Everything under components/grafana/ comes from the downloaded release
+# tarball (fetched by bin/bootstrap.sh) EXCEPT the few things this repo adds
+# itself: the start/stop/reset scripts, the provisioning *.yaml.template
+# files, and data/plugins/ (our bundled custom + community plugins). Ignore
+# everything, then re-allow just those.
+components/grafana/*
+!components/grafana/start_grafana.sh
+!components/grafana/stop_grafana.sh
+!components/grafana/reset_grafana.sh
+!components/grafana/provisioning/
+!components/grafana/data/
+components/grafana/data/*
+!components/grafana/data/plugins/
+
+components/exporter/*.log
+components/exporter/*.pid
+components/exporter/**/__pycache__/
+components/exporter/**/*.pyc
+
+components/cabling_db/*.log
+components/cabling_db/*.lock
+components/cabling_db/*.csv
+
+dashboards/shared_config/*.log
+dashboards/shared_config/*.lock
+
+.DS_Store

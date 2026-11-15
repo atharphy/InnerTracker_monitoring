@@ -1,0 +1,4 @@
+# Shared TFPX module positions for Parts, Interactive and 3D.
+# Populated automatically by components/cabling_db/geometry_from_cabling_db.py
+# from the cabling DB export, merged with any modules you add here by hand.
+{}
