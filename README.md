@@ -23,7 +23,8 @@ components/
   cabling_db/                sync_cabling.sh - cabling DB -> geometry YAML, on a timer
 dashboards/                  inner_tracker_dashboard_parts/interactive/3d,
                               shared_config/ (the geometry YAMLs + sync_dashboards.py)
-settings/                    csvMonitoringSettings.conf.template - the Ph2_ACF-side config
+settings/                    csvMonitoringSettings.conf.template - the Ph2_ACF-side config,
+                              rendered by bin/bootstrap.sh into config/generated/
 docs/                        PROMETHEUS_TIMING.md and this stack's other notes
 ```
 
@@ -32,18 +33,34 @@ docs/                        PROMETHEUS_TIMING.md and this stack's other notes
 ```bash
 cd Ph2_ACF_monitoring_stack
 cp config/paths.conf.example config/paths.conf
-$EDITOR config/paths.conf          # fill in PH2ACF_MONITORING_CONFIG at minimum
+$EDITOR config/paths.conf          # the one file to edit - see below
 bin/bootstrap.sh                   # downloads Prometheus/Grafana/Pushgateway,
-                                    # installs the echarts plugin, renders config
+                                    # installs the echarts plugin, renders
+                                    # every other config file from paths.conf
 bin/start_all.sh
 ```
 
 Then open `http://localhost:<GRAFANA_HTTP_PORT>` (default 3000).
 
-`bin/bootstrap.sh` is safe to re-run - it skips anything already installed.
-The custom Grafana panels (the 3D inner-tracker panel and the query-assistant
-app) are already checked into this repo under
+`bin/bootstrap.sh` is safe to re-run - it skips anything already installed,
+but always re-renders config from the current `paths.conf`, so re-run it
+after any edit to that file. The custom Grafana panels (the 3D inner-tracker
+panel and the query-assistant app) are already checked into this repo under
 `components/grafana/data/plugins/`; nothing to build or download for those.
+
+### `config/paths.conf` is the one file you edit
+
+Every other config file in this repo - Prometheus's `prometheus.yml`,
+Grafana's datasource/dashboard provisioning YAMLs, and Ph2_ACF's own
+`csvMonitoringSettings.conf` - is a `.template` somewhere in this repo
+(`components/*/*.template`, `settings/csvMonitoringSettings.conf.template`)
+with `__PLACEHOLDER__` markers in it. `bin/bootstrap.sh` fills every one of
+them in from `config/paths.conf` and writes the real, usable file next to its
+template (or under `config/generated/` for the Ph2_ACF-side one). You never
+hand-edit a rendered file or a `.template` file for a normal path/port
+change - change `paths.conf`, re-run `bin/bootstrap.sh`, done. The only
+reason to open a `.template` file is to change what gets generated for
+*every* install (e.g. adding a new scrape target), not to configure your own.
 
 ### If Ph2_ACF and this stack run on different machines
 

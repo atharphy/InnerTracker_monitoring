@@ -1,16 +1,24 @@
 # Ph2_ACF CSV monitoring - gold-standard settings for this stack.
 #
-# This file is NOT read directly by this repo's scripts - it's the
-# monitoring config Ph2_ACF itself reads (normally at
-# <Ph2_ACF checkout>/settings/csvMonitoringSettings.conf). Copy it there,
-# adjust csv_output_directory / exporter_* / prometheus_server_url for your
-# setup, and point config/paths.conf's PH2ACF_MONITORING_CONFIG at the
-# result.
+# This is a TEMPLATE: bin/bootstrap.sh renders it into
+# config/generated/csvMonitoringSettings.conf, filling in the __VAR__
+# placeholders below from config/paths.conf, so you never hand-edit
+# exporter_path/exporter_port/prometheus_server_url yourself. Point
+# PH2ACF_MONITORING_CONFIG at that generated file (the default in
+# paths.conf.example already does), or copy the generated file into your
+# Ph2_ACF checkout's settings/ directory if you'd rather keep it there - Ph2_ACF
+# only needs the path to this file as an argument, not any particular location.
+# Re-run bin/bootstrap.sh any time you change a value in paths.conf that this
+# file depends on.
 #
 # Relative CSV paths are resolved from the hardware XML directory. A
 # rotation value of 0 disables that limit; the first enabled limit reached
 # rotates. CSV monitoring is switched on/off with the "csv" attribute on the
 # Monitoring node in the hardware XML, not from this file.
+# Relative to the hardware XML directory by default. Leave as-is unless you
+# need Ph2_ACF to write CSVs somewhere PH2ACF_MONITORING_CSV in paths.conf
+# doesn't already point the exporter at (in which case set it to an absolute
+# path matching PH2ACF_MONITORING_CSV there).
 csv_output_directory = monitoring_csv
 csv_rotate_size_mb = 100
 csv_rotate_minutes = 60
@@ -74,12 +82,12 @@ calibration.realtimemonitor.monitor_schedule = always
 # exporter_ prefix on every one of these: the C++ MonitoringCsvWriter config
 # parser only passes through unrecognized keys starting with exporter_, and
 # aborts CMSITminiDAQ on anything else.
-exporter_path = /path/to/this/repo/components/exporter
-exporter_listen_address = localhost
-exporter_port = 9101
-exporter_metrics_path = /metrics
+exporter_path = __EXPORTER_COMPONENT_DIR__
+exporter_listen_address = __EXPORTER_LISTEN_ADDRESS__
+exporter_port = __EXPORTER_PORT__
+exporter_metrics_path = __EXPORTER_METRICS_PATH__
 exporter_scan_interval_seconds = 1
-exporter_promtool_path = /path/to/this/repo/components/prometheus/promtool
+exporter_promtool_path = __PROMETHEUS_PROMTOOL_PATH__
 exporter_backfill_directory = monitoring_backfill
 
 # A metric is published with the timestamp of the CSV row it actually came
@@ -100,10 +108,10 @@ csv_archive_directory = archive
 csv_retention_hours = 168
 csv_acknowledgement = prometheus_api
 # Comma-separated list of every Prometheus server that scrapes this
-# exporter - typically this repo's own components/prometheus
-# (http://localhost:9090 by default; match PROMETHEUS_LISTEN_ADDRESS in
-# config/paths.conf) plus any remote Prometheus also configured to scrape
-# this exporter_listen_address:exporter_port directly.
-prometheus_server_url = http://localhost:9090
+# exporter - this repo's own components/prometheus is always first (from
+# PROMETHEUS_LISTEN_ADDRESS in config/paths.conf). To add a remote
+# Prometheus too, append it by hand after rendering, or add it to
+# PROMETHEUS_SERVER_URL_EXTRA in paths.conf before running bin/bootstrap.sh.
+prometheus_server_url = __PROMETHEUS_SERVER_URL__
 csv_min_confirmed_scrapes = 2
 csv_exporter_source = auto

@@ -1,5 +1,7 @@
 # Local configuration - every install fills this in for itself.
 config/paths.conf
+# Rendered by bin/bootstrap.sh from settings/csvMonitoringSettings.conf.template.
+config/generated/
 
 # Downloaded/installed binaries and runtime state - fetched by bin/bootstrap.sh.
 components/prometheus/prometheus

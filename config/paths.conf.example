@@ -14,15 +14,25 @@
 # Ph2_ACF itself
 # ===========================================================================
 
-# Path to the Ph2_ACF monitoring config consumed by csv_exporter.py. This is
-# normally <your Ph2_ACF checkout>/settings/csvMonitoringSettings.conf — see
-# settings/csvMonitoringSettings.conf.template in this repo for the exporter_*
-# keys that must be present in it (and the gold-standard values to use).
-PH2ACF_MONITORING_CONFIG=/path/to/Ph2_ACF/settings/csvMonitoringSettings.conf
+# bin/bootstrap.sh renders settings/csvMonitoringSettings.conf.template into
+# config/generated/csvMonitoringSettings.conf, filling in exporter_path,
+# exporter_listen_address/port, exporter_promtool_path and
+# prometheus_server_url from the values below — you never hand-edit those.
+# The default here points straight at that generated file. If your Ph2_ACF
+# checkout needs its monitoring config to literally live under its own
+# settings/ directory, point this at that location instead and copy the
+# generated file there after every bin/bootstrap.sh run (or symlink it).
+PH2ACF_MONITORING_CONFIG=${STACK_ROOT}/config/generated/csvMonitoringSettings.conf
 
 # Directory where Ph2_ACF actually writes its monitoring CSVs. Leave blank to
 # use whatever csv_output_directory in the config above resolves to.
 PH2ACF_MONITORING_CSV=
+
+# Extra Prometheus server URL(s) to append to prometheus_server_url in the
+# generated csvMonitoringSettings.conf, comma-separated, in ADDITION to this
+# stack's own Prometheus (always included automatically). Leave blank if
+# nothing else scrapes this exporter directly.
+PROMETHEUS_SERVER_URL_EXTRA=
 
 # ===========================================================================
 # Prometheus exporter (components/exporter)

@@ -128,6 +128,23 @@ render_template \
   PROMETHEUS_LISTEN_ADDRESS_PORT="${PROM_PORT}"
 echo "Rendered Grafana provisioning under ${GRAFANA_DIR}/conf/provisioning"
 
+echo "=== Ph2_ACF monitoring config ==="
+mkdir -p "${STACK_ROOT}/config/generated"
+PROMETHEUS_SERVER_URL="http://${PROM_HOST}:${PROM_PORT}"
+if [[ -n "${PROMETHEUS_SERVER_URL_EXTRA:-}" ]]; then
+  PROMETHEUS_SERVER_URL="${PROMETHEUS_SERVER_URL},${PROMETHEUS_SERVER_URL_EXTRA}"
+fi
+render_template \
+  "${STACK_ROOT}/settings/csvMonitoringSettings.conf.template" \
+  "${STACK_ROOT}/config/generated/csvMonitoringSettings.conf" \
+  EXPORTER_COMPONENT_DIR="${STACK_ROOT}/components/exporter" \
+  EXPORTER_LISTEN_ADDRESS="${EXPORTER_LISTEN_ADDRESS}" \
+  EXPORTER_PORT="${EXPORTER_PORT}" \
+  EXPORTER_METRICS_PATH="${EXPORTER_METRICS_PATH}" \
+  PROMETHEUS_PROMTOOL_PATH="${PROM_DIR}/promtool" \
+  PROMETHEUS_SERVER_URL="${PROMETHEUS_SERVER_URL}"
+echo "Rendered ${STACK_ROOT}/config/generated/csvMonitoringSettings.conf"
+
 # Seed the one dashboard JSON sync_dashboards.py can't create from scratch -
 # it only ever edits an existing provisioned 3D panel, never creates one.
 SEED_3D="${GRAFANA_DIR}/data/provisioned-dashboards/cmsit-inner-tracker-3d/cmsit-inner-tracker-3d.json"
