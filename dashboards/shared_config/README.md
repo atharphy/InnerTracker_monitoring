@@ -17,3 +17,17 @@ Run `python3 shared_config/sync_dashboards.py --root ../dashboards --grafana ../
 for a manual update, or just use `bin/start_all.sh` / `bin/reset_all.sh` from
 the repo root, which arms the watcher (`run_sync.sh`) automatically. Logs:
 `sync.log`.
+
+## Chip Details dashboard
+
+The same watcher also keeps both Chip Details dashboards (parts and
+interactive) in sync with whatever registers are actually enabled on the
+Ph2_ACF side - it's not driven by the YAML files above, it's re-derived every
+`CHIP_DETAILS_INTERVAL_SECONDS` (10s) from whatever `register` values
+currently exist on `cmsit_monitor_value` in Prometheus. Add or remove a
+register (change `csv_register_allowlist`, add a virtual register) and the
+corresponding panel appears or disappears here within one interval - nothing
+to re-run by hand. Requires Prometheus to already have at least one
+`cmsit_monitor_value` sample; if it doesn't yet (e.g. the exporter hasn't
+started reporting), this half of the sync logs a rejection and retries on the
+next tick without affecting the geometry-based dashboards.

@@ -14,6 +14,12 @@ import yaml
 
 FILES = {'TBPX': 'barrel_geometry.yaml', 'TFPX': 'forward_geometry.yaml', 'TEPX': 'endcap_geometry.yaml'}
 
+# Chip Details has no input file to hash - it's built from whatever
+# "register" values currently exist on cmsit_monitor_value in Prometheus, so
+# it's re-checked on its own timer instead of only reacting to a file change.
+CHIP_DETAILS_INTERVAL_SECONDS = 10
+CHIP_DETAILS_DESTINATION = 'cmsit-details'
+
 
 def atomic(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -112,6 +118,30 @@ def synchronize(root, grafana):
     print('Published shared positions for %d modules to all three dashboards.' % len(normalized), flush=True)
 
 
+def sync_chip_details(root, grafana):
+    """Re-derive each Chip Details dashboard's panel list from whatever
+    registers Prometheus currently has, so a register added or removed on
+    the Ph2_ACF side (allowlist change, new virtual register) shows up
+    without anyone having to remember to re-run the generator by hand."""
+    pending = []
+    for kind in ('parts', 'interactive'):
+        project = root / ('inner_tracker_dashboard_' + kind)
+        result = subprocess.run(
+            [sys.executable, 'generate_dashboard_chip_details.py'],
+            cwd=str(project), capture_output=True, text=True,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(
+                kind + ' chip-details generation failed: ' + result.stderr.strip()
+            )
+        for p in (project / 'json_files').glob('*chip_details_dashboard.json'):
+            pending.append((grafana / 'data/provisioned-dashboards' / CHIP_DETAILS_DESTINATION / p.name, p.read_bytes()))
+    if not pending:
+        raise ValueError('No chip-details dashboard JSON produced; nothing published')
+    for path, data in pending:
+        atomic(path, data)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parent.parent)
@@ -119,7 +149,9 @@ def main():
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
     previous = None
+    last_chip_details = 0.0
     while True:
+        ok = True
         try:
             current = hashlib.sha256(b''.join((args.root / 'shared_config' / name).read_bytes() for name in FILES.values())).hexdigest()
             if current != previous:
@@ -127,10 +159,19 @@ def main():
                 previous = current
         except Exception as error:
             print('Update rejected; retaining last valid dashboards: ' + str(error), file=sys.stderr, flush=True)
-            if args.once:
-                return 1
+            ok = False
+
+        now = time.monotonic()
+        if args.once or now - last_chip_details >= CHIP_DETAILS_INTERVAL_SECONDS:
+            try:
+                sync_chip_details(args.root, args.grafana)
+            except Exception as error:
+                print('Chip-details update rejected; retaining last valid dashboards: ' + str(error), file=sys.stderr, flush=True)
+                ok = False
+            last_chip_details = now
+
         if args.once:
-            return 0
+            return 0 if ok else 1
         time.sleep(2)
 
 
