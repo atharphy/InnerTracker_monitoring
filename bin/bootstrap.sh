@@ -63,6 +63,18 @@ render_template "${PROM_DIR}/prometheus.yml.template" "${PROM_DIR}/prometheus.ym
   PROMETHEUS_EVALUATION_INTERVAL="${PROMETHEUS_EVALUATION_INTERVAL}" \
   EXPORTER_LISTEN_ADDRESS="${EXPORTER_LISTEN_ADDRESS}" \
   EXPORTER_PORT="${EXPORTER_PORT}"
+# __REMOTE_WRITE_BLOCK__ is a multi-line YAML block, not a single value -
+# sed can't safely substitute that, so fill it in with a small script
+# instead. Empty when PROMETHEUS_REMOTE_WRITE_URL is unset: the local
+# Prometheus just doesn't forward anywhere.
+python3 - "${PROM_DIR}/prometheus.yml" "${PROMETHEUS_REMOTE_WRITE_URL:-}" <<'PYEOF'
+import sys
+path, url = sys.argv[1], sys.argv[2]
+text = open(path).read()
+block = 'remote_write:\n  - url: "%s"\n' % url if url else ""
+text = text.replace("__REMOTE_WRITE_BLOCK__\n", block)
+open(path, "w").write(text)
+PYEOF
 echo "Rendered ${PROM_DIR}/prometheus.yml"
 
 echo "=== Pushgateway ==="

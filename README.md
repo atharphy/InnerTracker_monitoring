@@ -71,12 +71,47 @@ machine. Leave `CABLING_DB_HOST` empty when the cabling DB is local to this
 same machine - `components/cabling_db/sync_cabling.sh` picks the right mode
 automatically. Either way it also works as a one-shot: `sync_cabling.sh --once`.
 
-If Ph2_ACF's exporter runs on a separate machine from this stack's Prometheus,
-add that machine's `exporter_listen_address:exporter_port` as another
-`static_configs` target in `components/prometheus/prometheus.yml` (rendered
-from `components/prometheus/prometheus.yml.template`), and add this stack's
-Prometheus URL to that machine's `prometheus_server_url` in its own
-`csvMonitoringSettings.conf` (comma-separated if it already lists others).
+### Sending data to a remote or central Prometheus
+
+Prometheus is pull-based: nothing here ever "pushes" metrics on its own
+except through one of the two mechanisms below. Both are already wired into
+`config/paths.conf` - pick whichever matches your topology.
+
+**A. Forward everything this Prometheus scrapes to a central Prometheus**
+(this is the real pattern already running between a remote test setup and
+`cmx-trk-prometheus`: the remote site's local Prometheus `remote_write`s into
+the central one, which accepts it because it's started with
+`--web.enable-remote-write-receiver` - this stack's own
+`components/prometheus/start_prometheus.sh` already passes that flag too, so
+it can equally be the *receiving* end for someone else).
+
+```
+# config/paths.conf
+PROMETHEUS_REMOTE_WRITE_URL=http://<central-host>:<port>/api/v1/write
+```
+
+Re-run `bin/bootstrap.sh` to render it into `prometheus.yml`. Leave this
+blank to not forward anywhere - the local Prometheus still works standalone.
+
+**B. Let a remote Prometheus scrape this exporter directly instead** (no
+local Prometheus forwarding involved):
+
+```
+# config/paths.conf
+EXPORTER_LISTEN_ADDRESS=0.0.0.0          # not localhost - must accept remote connections
+PROMETHEUS_SERVER_URL_EXTRA=http://<remote-prometheus-host>:<port>
+```
+Re-run `bin/bootstrap.sh`, then add this machine as a `static_configs` target
+in the remote Prometheus's own `prometheus.yml`.
+
+**Either way, open the firewall** for the receiving port, scoped to the
+specific sending machine's IP - this is exactly how `cmx-trk-prometheus`
+allowlists the setup that writes into it:
+
+```bash
+firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="<sender-ip>" port port="<port>" protocol="tcp" accept'
+firewall-cmd --reload
+```
 
 ## Day to day
 

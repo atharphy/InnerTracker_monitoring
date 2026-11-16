@@ -57,6 +57,17 @@ PROMETHEUS_EVALUATION_INTERVAL=1s
 PROMETHEUS_LOOKBACK_DELTA=3s
 PROMETHEUS_VERSION=3.13.0
 
+# This Prometheus already starts with --web.enable-remote-write-receiver, so
+# ANY other Prometheus can remote_write into it directly - nothing else to
+# set for that direction. To instead forward everything THIS Prometheus
+# scrapes to a remote/central Prometheus (which must itself be started with
+# --web.enable-remote-write-receiver - already true for this stack's own
+# start_prometheus.sh, and matches how cmx-trk-prometheus is already run),
+# set this to that Prometheus's remote-write endpoint. Leave blank to not
+# forward anywhere - the local Prometheus still works standalone either way.
+# Example: http://cmx-trk-prometheus-instance.cern.ch:9095/api/v1/write
+PROMETHEUS_REMOTE_WRITE_URL=
+
 # ===========================================================================
 # Pushgateway (components/pushgateway) - optional, only needed if this
 # machine also acts as a cabling-DB VM feeding a remote-write receiver
