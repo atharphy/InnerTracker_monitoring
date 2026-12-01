@@ -166,7 +166,7 @@ takes the same position flags to undo it, and `scripts/cabling_db_client.sh expo
 Once added, this stack's cabling-DB sync picks the module up automatically
 (it uses this same API) - nothing else to do for this step.
 
-### Optional: only monitor part of a run
+## 8. (Optional) Only monitor part of a run
 
 By default every register is monitored for the whole run. To only monitor
 during specific points of a calibration's progress (e.g. just the start
@@ -178,7 +178,7 @@ calibration.scurve.monitor_schedule = percent
 calibration.scurve.monitor_percent_windows = 0-10,90-100
 ```
 
-## 8. Run a calibration with CMSITminiDAQ
+## 9. Run a calibration with CMSITminiDAQ
 
 ```bash
 CMSITminiDAQ -f /path/to/your/hardware.xml -c pixelalive
@@ -191,7 +191,7 @@ running (step 6), every register value Ph2_ACF reads during the run gets
 written to CSV, picked up by the exporter, and scraped by Prometheus within
 a second or two.
 
-## 9. Look at Grafana
+## 10. Look at Grafana
 
 While (or after) the calibration runs:
 
