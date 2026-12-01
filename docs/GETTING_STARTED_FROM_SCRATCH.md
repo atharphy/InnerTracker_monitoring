@@ -68,10 +68,27 @@ is exactly what the next step asks for.
 
 ## 5. Add your module to the cabling DB
 
-This is done once per module, on the central VM, by whoever administers it
-(not something your own machine needs direct DB access for). Give them your
-module's section/position and each chip's eFuse code, and have them run
-`./add_module.sh` either interactively or with arguments.
+If the central instance has the cabling DB API enabled (`CABLING_DB_API_ENABLED=true`
+on the VM), you can do this yourself from your own machine, no SSH login
+needed - just an API key. With `CABLING_DB_API_URL`/`CABLING_DB_API_KEY` set
+in your `paths.conf` (step 7):
+
+```bash
+scripts/cabling_db_client.sh add \
+  --section TBPX --layer 2 --ring 3 --ladder 5 \
+  --module-serial <YOUR_MODULE_SERIAL> \
+  --chip-efuse <efuse0> <efuse1> <efuse2> <efuse3>
+```
+
+(`--plus-z` instead of `--ladder` for TFPX/TEPX.) `scripts/cabling_db_client.sh remove`
+takes the same position flags to undo it, and `scripts/cabling_db_client.sh export
+[--section S]` fetches the current cabling CSV(s) the same way.
+
+If the API isn't enabled, this is done once per module, on the central VM,
+by whoever administers it instead (not something your own machine needs
+direct DB access for). Give them your module's section/position and each
+chip's eFuse code, and have them run `./add_module.sh` either interactively
+or with arguments.
 
 **Interactive** - run it with no arguments and answer each prompt:
 
@@ -146,6 +163,10 @@ own:
   directory Ph2_ACF writes to for your run (next to your hardware XML, inside
   whatever directory you run Ph2_ACF from). This is genuinely per-run, so
   there's no way to default it for you.
+- **`CABLING_DB_API_KEY`** - only if you want to use `scripts/cabling_db_client.sh`
+  in step 5 (adding/removing modules without an SSH login). Ask whoever runs
+  the central instance for the shared key; `CABLING_DB_API_URL` already
+  defaults to the VM.
 
 Everything else already defaults correctly for a normal setup:
 `PH2ACF_MONITORING_CONFIG` auto-detects itself from your sourced Ph2_ACF

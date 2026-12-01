@@ -125,3 +125,31 @@ CABLING_DB_HOST=root@cmx-trk-prometheus-instance.cern.ch
 CABLING_DB_EXPORT_DIR=/root/athar_test/tools/export_db
 CABLING_SYNC_INTERVAL=60
 
+# ===========================================================================
+# Cabling DB API (components/cabling_api) - add/remove a module or export
+# the DB over HTTP with a shared key, no SSH login required. Only the VM
+# that actually hosts the cabling DB should set CABLING_DB_API_ENABLED=true
+# and start this; every other machine just points CABLING_DB_API_URL/_KEY
+# at it and uses scripts/cabling_db_client.sh.
+# ===========================================================================
+
+# Leave false on a normal client machine. Only true on the machine that
+# hosts the cabling DB itself (the central VM).
+CABLING_DB_API_ENABLED=false
+CABLING_DB_API_PORT=9097
+
+# Already defaults to the real cabling DB host/API - nothing to change here
+# on a normal client machine.
+CABLING_DB_API_URL=http://cmx-trk-prometheus-instance.cern.ch:9097
+
+# Shared secret, required on both the machine running the API and every
+# client calling it. Generate one with e.g. `openssl rand -hex 24` and set
+# the same value everywhere - there's no per-machine identity here, unlike
+# the SSH-key trust above, so anyone with this key can add/remove modules
+# or export the DB.
+CABLING_DB_API_KEY=
+
+# Only read on the machine running the API (CABLING_DB_API_ENABLED=true) -
+# the directory containing add_module.sh.
+CABLING_DB_POPULATE_DIR=/root/athar_test/tools/populate_db
+

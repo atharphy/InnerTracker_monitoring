@@ -26,6 +26,10 @@ if [[ "${PUSHGATEWAY_ENABLED:-false}" == "true" ]]; then
   "${STACK_ROOT}/components/pushgateway/start_pushgateway.sh" || true
 fi
 
+if [[ "${CABLING_DB_API_ENABLED:-false}" == "true" ]]; then
+  "${STACK_ROOT}/components/cabling_api/start_cabling_api.sh" || true
+fi
+
 if [[ -f "${PID_FILE}" ]]; then
   EXISTING_PID="$(cat "${PID_FILE}")"
   if [[ "${EXISTING_PID}" =~ ^[0-9]+$ ]] && kill -0 "${EXISTING_PID}" 2>/dev/null; then

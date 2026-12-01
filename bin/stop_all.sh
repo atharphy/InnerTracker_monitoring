@@ -25,5 +25,10 @@ if [[ "${PUSHGATEWAY_ENABLED:-false}" == "true" ]]; then
   "${STACK_ROOT}/components/pushgateway/stop_pushgateway.sh"
 fi
 
+if [[ "${CABLING_DB_API_ENABLED:-false}" == "true" ]]; then
+  echo "--- Cabling DB API ---"
+  "${STACK_ROOT}/components/cabling_api/stop_cabling_api.sh"
+fi
+
 echo
 echo "All stopped."
