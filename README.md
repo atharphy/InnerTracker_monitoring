@@ -109,24 +109,36 @@ continuously by whoever administers that machine. You never need to touch
 that machine yourself for this - only the one-time firewall step below,
 which has to be run there by whoever administers it.
 
-**On your own machine** (the one actually running Ph2_ACF), in
-`config/paths.conf`:
+**On your own machine** (the one actually running Ph2_ACF): `paths.conf.example`
+already defaults `PROMETHEUS_REMOTE_WRITE_URL` to that central instance and
+`PROMETHEUS_REMOTE_WRITE_ENABLED` to `true`, so a fresh `cp` + `bin/bootstrap.sh`
+sends there automatically - there's nothing to add for this to work, only
+the one-time firewall step below before data actually arrives.
 
 ```ini
+# config/paths.conf - already the default, shown here for reference
 PROMETHEUS_REMOTE_WRITE_URL=http://cmx-trk-prometheus-instance.cern.ch:9095/api/v1/write
+PROMETHEUS_REMOTE_WRITE_ENABLED=true
 ```
 
-Then:
+To stop sending there - for a local-only test, say - flip the toggle
+rather than clearing the URL, so turning it back on later doesn't mean
+retyping it:
+
+```ini
+PROMETHEUS_REMOTE_WRITE_ENABLED=false
+```
+
+Either way, re-run:
 
 ```bash
-bin/bootstrap.sh   # re-renders prometheus.yml with the new remote_write target
+bin/bootstrap.sh   # re-renders prometheus.yml to match
 bin/reset_all.sh   # or bin/start_all.sh if the stack isn't running yet
 ```
 
-Leave `PROMETHEUS_REMOTE_WRITE_URL` blank to not forward anywhere - your
-local Prometheus (and all your local dashboards) keep working standalone
-either way; this only adds a second copy of everything going to the
-central instance too.
+Your local Prometheus and all your local dashboards keep working
+standalone regardless of this setting - it only controls whether a second
+copy of everything also goes to the central instance.
 
 **One-time, on the central instance itself** (`cmx-trk-prometheus-instance.cern.ch`,
 run by whoever administers it - not something you do from your own

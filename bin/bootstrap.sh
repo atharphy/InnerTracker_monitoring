@@ -65,13 +65,16 @@ render_template "${PROM_DIR}/prometheus.yml.template" "${PROM_DIR}/prometheus.ym
   EXPORTER_PORT="${EXPORTER_PORT}"
 # __REMOTE_WRITE_BLOCK__ is a multi-line YAML block, not a single value -
 # sed can't safely substitute that, so fill it in with a small script
-# instead. Empty when PROMETHEUS_REMOTE_WRITE_URL is unset: the local
-# Prometheus just doesn't forward anywhere.
-python3 - "${PROM_DIR}/prometheus.yml" "${PROMETHEUS_REMOTE_WRITE_URL:-}" <<'PYEOF'
+# instead. Empty whenever PROMETHEUS_REMOTE_WRITE_URL is unset, OR
+# PROMETHEUS_REMOTE_WRITE_ENABLED is false: the local Prometheus just
+# doesn't forward anywhere, either way. The toggle exists so switching
+# forwarding off and back on doesn't mean deleting/retyping the URL -
+# flip PROMETHEUS_REMOTE_WRITE_ENABLED, re-run bootstrap.sh, done.
+python3 - "${PROM_DIR}/prometheus.yml" "${PROMETHEUS_REMOTE_WRITE_URL:-}" "${PROMETHEUS_REMOTE_WRITE_ENABLED:-true}" <<'PYEOF'
 import sys
-path, url = sys.argv[1], sys.argv[2]
+path, url, enabled = sys.argv[1], sys.argv[2], sys.argv[3]
 text = open(path).read()
-block = 'remote_write:\n  - url: "%s"\n' % url if url else ""
+block = 'remote_write:\n  - url: "%s"\n' % url if url and enabled.strip().lower() == "true" else ""
 text = text.replace("__REMOTE_WRITE_BLOCK__\n", block)
 open(path, "w").write(text)
 PYEOF
