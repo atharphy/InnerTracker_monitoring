@@ -139,24 +139,6 @@ def efuse_variable():
     )
 
 
-def chip_variable():
-    query = (
-        "label_values("
-        "cmsit_monitor_value{"
-        'module_id=~"${module:regex}",'
-        'chip_efuse=~"${efuse:regex}"'
-        "}, "
-        "chip"
-        ")"
-    )
-
-    return query_variable(
-        name="chip",
-        label="Chip",
-        query=query,
-    )
-
-
 def return_url_variable():
     return {
         "name": "return_url",
@@ -199,8 +181,7 @@ def fresh_expr(register):
         "cmsit_monitor_value{"
         f'register="{register}",'
         'module_id=~"${module:regex}",'
-        'chip_efuse=~"${efuse:regex}",'
-        'chip=~"${chip:regex}"'
+        'chip_efuse=~"${efuse:regex}"'
         "}"
     )
 
@@ -208,14 +189,13 @@ def fresh_expr(register):
         "cmsit_monitor_last_update_seconds{"
         f'register="{register}",'
         'module_id=~"${module:regex}",'
-        'chip_efuse=~"${efuse:regex}",'
-        'chip=~"${chip:regex}"'
+        'chip_efuse=~"${efuse:regex}"'
         "}"
     )
 
     return (
         f"{value_selector} "
-        "and on(module_id,chip_efuse,chip,register,unit) "
+        "and on(module_id,chip_efuse,register,unit) "
         f"(time() - {update_selector} < {FRESHNESS_SECONDS})"
     )
 
@@ -288,7 +268,7 @@ def make_panel(register, unit, panel_id, x, y, w=12, h=8):
                 "editorMode": "code",
                 "expr": fresh_expr(register),
                 "legendFormat": (
-                    "{{module}} / eFuse {{efuse}} / Chip {{chip}}"
+                    "{{module_id}} / eFuse {{chip_efuse}} / Chip {{chip}}"
                 ),
                 "range": True,
             }
@@ -380,7 +360,6 @@ def make_dashboard():
             "list": [
                 module_variable(),
                 efuse_variable(),
-                chip_variable(),
                 return_url_variable(),
             ]
         },
@@ -402,7 +381,7 @@ def main():
     print(f"Wrote {output_path.resolve()}")
     print(f"Discovered {len(dashboard['panels'])} registers.")
     print(
-        "Module, eFuse and chip variables "
+        "Module and eFuse variables "
         "will be queried dynamically by Grafana."
     )
 
