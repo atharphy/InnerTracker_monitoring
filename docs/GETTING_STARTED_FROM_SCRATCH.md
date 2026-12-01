@@ -27,7 +27,7 @@ It has to sit as a sibling directory of `Ph2_ACF` (not inside it) - Ph2_ACF's
 own `setup.sh` looks for `../dcaquery4it` relative to itself.
 
 ```bash
-cd ..                      # back out of Ph2_ACF
+cd ../..                      # back out of Ph2_ACF
 git clone https://gitlab.cern.ch/cms_tk_ph2/dcaquery4it.git
 ```
 
