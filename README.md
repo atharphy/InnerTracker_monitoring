@@ -134,6 +134,17 @@ modules or export the DB, so treat it like a password and generate it with
 something like `openssl rand -hex 24` rather than typing something
 memorable.
 
+The API's port is only reachable from CERN's own network (not exposed to
+the open internet), so the key only needs to stop a random CERN machine
+from guessing it, not the entire internet - a meaningfully smaller exposure
+than it would be if this port were open publicly. Still worth rotating the
+key (see above) if it's ever shared more widely than intended.
+
+**Where the key actually lives:** whoever runs the central instance sets it
+once in that machine's own `config/paths.conf` as `CABLING_DB_API_KEY`, and
+hands that same value out to anyone setting up a new machine, to put in
+their own `paths.conf`.
+
 <details>
 <summary>Fallback: SSH instead of the API</summary>
 
