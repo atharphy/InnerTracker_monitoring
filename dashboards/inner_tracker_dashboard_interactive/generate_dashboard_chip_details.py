@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import json
+import os
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -8,7 +9,23 @@ from pathlib import Path
 from register_limits import REGISTER_LIMITS
 
 
-PROMETHEUS_URL = "http://localhost:9090"
+def _prometheus_url():
+    """Prometheus's actual listen address, from paths.conf via the
+    PROMETHEUS_LISTEN_ADDRESS env var this script inherits from whatever
+    launched it (ultimately lib/common.sh). Falls back to the stock default
+    only if that's genuinely unset, so a non-default port (set deliberately
+    to avoid a collision, as on a shared machine) doesn't leave this script
+    silently querying a dead port forever."""
+    addr = os.environ.get("PROMETHEUS_LISTEN_ADDRESS", "")
+    if addr:
+        host, _, port = addr.rpartition(":")
+        if not host or host == "0.0.0.0":
+            host = "localhost"
+        return f"http://{host}:{port}"
+    return "http://localhost:9090"
+
+
+PROMETHEUS_URL = _prometheus_url()
 
 OUTPUT = "cmsit_chip_details_dashboard.json"
 DASHBOARD_TITLE = "CMSIT Chip Details"
