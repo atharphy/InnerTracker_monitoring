@@ -115,11 +115,10 @@ central one.
 
 ## 7. Add your module to the cabling DB
 
-Do this yourself from your own machine with `scripts/cabling_db_client.sh` -
-no SSH login to the central instance, no firewall rule, nothing for anyone
-to administer on your behalf. It talks to the cabling DB API over HTTP,
-authenticated with the shared key you set in step 6. Run it with no
-arguments for the same interactive prompts as `add_module.sh`:
+Run `scripts/cabling_db_client.sh` from your own machine. It talks to the
+cabling DB API over HTTP, authenticated with the shared key you set in
+step 6. Run it with no arguments for the same interactive prompts as
+`add_module.sh`:
 
 ```
 === Observed module tool ===
