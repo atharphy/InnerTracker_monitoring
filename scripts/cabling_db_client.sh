@@ -49,6 +49,27 @@ json_get() {
   python3 -c "import json,sys; v=json.load(sys.stdin).get('$1'); print('' if v is None else v)"
 }
 
+print_result() {
+  # print_result - reads an add/remove JSON response from stdin, prints it
+  # readably instead of as one escaped JSON line
+  python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+if "error" in d:
+    print("Error:", d["error"])
+    sys.exit(1)
+print("Done." if d.get("ok") else "Failed.")
+if d.get("stdout", "").strip():
+    print()
+    print(d["stdout"].rstrip())
+if d.get("stderr", "").strip():
+    print()
+    print("--- stderr ---")
+    print(d["stderr"].rstrip())
+sys.exit(0 if d.get("ok") else 1)
+'
+}
+
 lookup_position() {
   # lookup_position <section> <layer> <ring> <ladder-or-empty> <plus_z 0/1>
   local qs="section=$1&layer=$2&ring=$3"
@@ -130,17 +151,17 @@ interactive() {
     local efuse_json
     efuse_json="$(printf '"%s",' "${efuses[@]}")"; efuse_json="[${efuse_json%,}]"
     local body="{$(json_position "${section}" "${layer}" "${ring}" "${ladder}" "${plus_z}"),\"module_serial\":\"${serial}\",\"chip_efuses\":${efuse_json}}"
-    curl -sS -X POST "${CABLING_DB_API_URL}/modules" \
-      -H "X-API-Key: ${CABLING_DB_API_KEY}" -H "Content-Type: application/json" -d "${body}"
     echo
+    curl -sS -X POST "${CABLING_DB_API_URL}/modules" \
+      -H "X-API-Key: ${CABLING_DB_API_KEY}" -H "Content-Type: application/json" -d "${body}" | print_result
   else
     local confirm
     read -rp "Remove this? [y/n]: " confirm
     [[ "${confirm}" == "y" ]] || { echo "Aborted, nothing removed."; exit 1; }
     local body="{$(json_position "${section}" "${layer}" "${ring}" "${ladder}" "${plus_z}")}"
-    curl -sS -X DELETE "${CABLING_DB_API_URL}/modules" \
-      -H "X-API-Key: ${CABLING_DB_API_KEY}" -H "Content-Type: application/json" -d "${body}"
     echo
+    curl -sS -X DELETE "${CABLING_DB_API_URL}/modules" \
+      -H "X-API-Key: ${CABLING_DB_API_KEY}" -H "Content-Type: application/json" -d "${body}" | print_result
   fi
 }
 
@@ -174,16 +195,14 @@ case "${ACTION}" in
     BODY="{$(json_position "${SECTION}" "${LAYER}" "${RING}" "${LADDER}" "${PLUS_Z}"),\"module_serial\":\"${SERIAL}\",\"chip_efuses\":${EFUSE_JSON}}"
     curl -sS -X POST "${CABLING_DB_API_URL}/modules" \
       -H "X-API-Key: ${CABLING_DB_API_KEY}" -H "Content-Type: application/json" \
-      -d "${BODY}"
-    echo
+      -d "${BODY}" | print_result
     ;;
   remove)
     [[ -n "${SECTION}" && -n "${LAYER}" && -n "${RING}" ]] || { usage >&2; exit 1; }
     BODY="{$(json_position "${SECTION}" "${LAYER}" "${RING}" "${LADDER}" "${PLUS_Z}")}"
     curl -sS -X DELETE "${CABLING_DB_API_URL}/modules" \
       -H "X-API-Key: ${CABLING_DB_API_KEY}" -H "Content-Type: application/json" \
-      -d "${BODY}"
-    echo
+      -d "${BODY}" | print_result
     ;;
   export)
     QS=""
