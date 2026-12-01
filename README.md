@@ -7,6 +7,11 @@ geometry-YAML sync that keeps the 3D view in step with the cabling database.
 Every path is kept in one file; every service has its own start/stop script
 plus a single script that drives all of them together.
 
+New to all of this? [`docs/GETTING_STARTED_FROM_SCRATCH.md`](docs/GETTING_STARTED_FROM_SCRATCH.md)
+walks through the whole path from a bare machine - cloning Ph2_ACF and
+DCAquery4IT, adding your module to the cabling DB, turning on CSV monitoring,
+and running this stack - to live Grafana dashboards.
+
 ## Layout
 
 ```
