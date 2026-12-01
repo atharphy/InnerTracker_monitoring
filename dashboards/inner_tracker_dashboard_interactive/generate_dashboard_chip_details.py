@@ -104,7 +104,7 @@ def query_variable(name, label, query):
 
 
 def module_variable():
-    query = "label_values(cmsit_monitor_value, module)"
+    query = "label_values(cmsit_monitor_value, module_id)"
 
     return query_variable(
         name="module",
@@ -116,8 +116,8 @@ def module_variable():
 def efuse_variable():
     query = (
         "label_values("
-        'cmsit_monitor_value{module=~"${module:regex}"}, '
-        "efuse"
+        'cmsit_monitor_value{module_id=~"${module:regex}"}, '
+        "chip_efuse"
         ")"
     )
 
@@ -132,8 +132,8 @@ def chip_variable():
     query = (
         "label_values("
         "cmsit_monitor_value{"
-        'module=~"${module:regex}",'
-        'efuse=~"${efuse:regex}"'
+        'module_id=~"${module:regex}",'
+        'chip_efuse=~"${efuse:regex}"'
         "}, "
         "chip"
         ")"
@@ -187,8 +187,8 @@ def fresh_expr(register):
     value_selector = (
         "cmsit_monitor_value{"
         f'register="{register}",'
-        'module=~"${module:regex}",'
-        'efuse=~"${efuse:regex}",'
+        'module_id=~"${module:regex}",'
+        'chip_efuse=~"${efuse:regex}",'
         'chip=~"${chip:regex}"'
         "}"
     )
@@ -196,15 +196,15 @@ def fresh_expr(register):
     update_selector = (
         "cmsit_monitor_last_update_seconds{"
         f'register="{register}",'
-        'module=~"${module:regex}",'
-        'efuse=~"${efuse:regex}",'
+        'module_id=~"${module:regex}",'
+        'chip_efuse=~"${efuse:regex}",'
         'chip=~"${chip:regex}"'
         "}"
     )
 
     return (
         f"{value_selector} "
-        "and on(module,efuse,chip,register,unit) "
+        "and on(module_id,chip_efuse,chip,register,unit) "
         f"(time() - {update_selector} < {FRESHNESS_SECONDS})"
     )
 
