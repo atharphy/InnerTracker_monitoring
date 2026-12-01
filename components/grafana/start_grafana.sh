@@ -39,6 +39,7 @@ fi
 nohup "${ROOT_DIR}/bin/grafana" server --homepath="${ROOT_DIR}" \
   "cfg:server.http_port=${GRAFANA_HTTP_PORT}" \
   "cfg:plugins.allow_loading_unsigned_plugins=${GRAFANA_UNSIGNED_PLUGINS}" \
+  "cfg:panels.disable_sanitize_html=true" \
   >> "${LOG_FILE}" 2>&1 < /dev/null &
 
 GRAFANA_PID=$!

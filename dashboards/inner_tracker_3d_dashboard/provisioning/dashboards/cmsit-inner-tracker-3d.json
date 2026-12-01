@@ -28,7 +28,7 @@
       "options": {
         "aggregation": "mean",
         "badColor": "#e24d42",
-        "detailsDashboardUid": "cmsit-parts-chip-details",
+        "detailsDashboardUid": "cmsit-3d-chip-details",
         "deviation": 2,
         "geometryOverridesJson": "",
         "goodColor": "#329b62",

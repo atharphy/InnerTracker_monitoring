@@ -21,8 +21,13 @@ components/
                               custom plugins already bundled under data/plugins/,
                               provisioning templates
   cabling_db/                sync_cabling.sh - cabling DB -> geometry YAML, on a timer
-dashboards/                  inner_tracker_dashboard_parts/interactive/3d,
-                              shared_config/ (the geometry YAMLs + sync_dashboards.py)
+dashboards/                  inner_tracker_dashboard_parts/interactive (the Parts/Interactive
+                              dashboards themselves, plus each one's own Chip Details
+                              generator), inner_tracker_3d_dashboard (the 3D panel plugin's
+                              own dashboard), inner_tracker_dashboard_3d (just the 3D-sourced
+                              Chip Details generator - no main dashboard of its own),
+                              shared_config/ (the geometry YAMLs + sync_dashboards.py, which
+                              also drives all three Chip Details generators on a timer)
 settings/                    csvMonitoringSettings.conf.template - the Ph2_ACF-side config,
                               rendered by bin/bootstrap.sh into config/generated/
 docs/                        PROMETHEUS_TIMING.md and this stack's other notes
@@ -61,6 +66,24 @@ hand-edit a rendered file or a `.template` file for a normal path/port
 change - change `paths.conf`, re-run `bin/bootstrap.sh`, done. The only
 reason to open a `.template` file is to change what gets generated for
 *every* install (e.g. adding a new scrape target), not to configure your own.
+
+### `PH2ACF_MONITORING_CSV` is required
+
+Set it to the absolute path Ph2_ACF actually writes monitoring CSVs to -
+i.e. `csv_output_directory` in `settings/csvMonitoringSettings.conf`,
+resolved against the directory *your hardware XML* lives in (Ph2_ACF
+resolves that path relative to the XML, not to this stack, so the exporter
+has no way to derive it on its own). `components/exporter/start_exporter.sh`
+now refuses to start if this is unset, rather than silently watching a
+guessed-wrong directory and serving metrics with zero samples forever with
+nothing to say why.
+
+Also keep `PH2ACF_MONITORING_CONFIG` pointed at wherever Ph2_ACF's config
+loader actually looks (its own `settings/csvMonitoringSettings.conf` by
+default, unless `CMSIT_MONITORING_CONFIG` is set in Ph2_ACF's own
+environment) - `bin/bootstrap.sh` keeps that location in sync with the
+rendered config via a symlink automatically now, so this only needs setting
+once.
 
 ### If Ph2_ACF and this stack run on different machines
 
@@ -154,5 +177,40 @@ in `config/paths.conf.example`.
 
 - Exporter metrics: `http://<EXPORTER_LISTEN_ADDRESS>:<EXPORTER_PORT><EXPORTER_METRICS_PATH>` (default `localhost:9101/metrics`)
 - Prometheus: `http://localhost:<port from PROMETHEUS_LISTEN_ADDRESS>` (default 9090)
-- Grafana: `http://localhost:<GRAFANA_HTTP_PORT>` (default 3000), dashboards under the "InnerTracker" folder
+- Grafana: `http://localhost:<GRAFANA_HTTP_PORT>` (default 3000) - Parts, Interactive and 3D live under the "InnerTracker" folder; their three per-source Chip Details dashboards (one each, auto-regenerated from whatever registers currently exist in Prometheus - see `sync_chip_details()` in `dashboards/shared_config/sync_dashboards.py`) live together under a separate "register_dashboards" folder
+
+### Opening a module/chip from the 3D view
+
+Clicking a module or chip in the 3D panel opens its Chip Details dashboard
+in a **new tab**, deliberately - the 3D view's camera position/rotation is
+only ever saved to `sessionStorage` right before a navigation actually
+happens (a `pagehide` listener, since a plain page unmount never fires for
+a full navigation), so leaving the 3D tab untouched and opening details
+in a second tab means there's nothing to restore at all: closing that
+second tab (its own "← Close this tab to return to the detector map" link
+calls `window.close()` - only works because the tab was opened via
+`window.open()` in the first place) leaves you exactly where you were.
+This needs **`panels.disable_sanitize_html = true`** in Grafana's own
+config (already set by `components/grafana/start_grafana.sh`) - Grafana's
+default HTML sanitizer strips `onclick` from a Text panel, which would
+otherwise silently turn that link into a dead one. This only affects the
+3D-sourced Chip Details dashboard; Parts and Interactive still navigate
+their own Chip Details dashboards normally in the same tab, since neither
+has a camera/view state to lose.
 - Shared geometry YAMLs: `dashboards/shared_config/{barrel,forward,endcap}_geometry.yaml` - edit these by hand for modules not yet in the cabling DB, or let `components/cabling_db/sync_cabling.sh` populate them; either way `dashboards/shared_config/sync_dashboards.py` (started via `dashboards/shared_config/run_sync.sh`, armed automatically by `components/grafana/start_grafana.sh`) republishes all three dashboards plus the 3D panel within its 10s poll.
+
+### If a default port is already taken
+
+Common on a shared machine running more than one install. Check first:
+
+```bash
+ss -ltn | grep -E ':3000|:9090|:9101'
+```
+
+If any of those are already bound by something else, set `GRAFANA_HTTP_PORT`,
+`PROMETHEUS_LISTEN_ADDRESS`'s port, and/or `EXPORTER_PORT` in `paths.conf` to
+free ports instead, then `bin/stop_all.sh` (if this install's own old ports
+are still running), `bin/bootstrap.sh` (re-renders every generated config
+with the new ports), and `bin/start_all.sh`. There's nothing special about
+3000/9090/9101 - they're just upstream's own conventional defaults, not a
+requirement.

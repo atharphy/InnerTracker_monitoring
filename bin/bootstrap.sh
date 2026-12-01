@@ -120,10 +120,10 @@ else
   echo "Already installed at ${GRAFANA_DIR}/bin/grafana"
 fi
 
-mkdir -p "${GRAFANA_DIR}/data/provisioned-dashboards"/{cmsit-parts,cmsit-interactive,cmsit-legacy,cmsit-details,cmsit-inner-tracker-3d}
+mkdir -p "${GRAFANA_DIR}/data/provisioned-dashboards"/{cmsit-parts,cmsit-interactive,cmsit-legacy,cmsit-register-dashboards,cmsit-inner-tracker-3d}
 mkdir -p "${GRAFANA_DIR}/conf/provisioning/dashboards" "${GRAFANA_DIR}/conf/provisioning/datasources"
 
-for name in cmsit-parts cmsit-interactive cmsit-legacy cmsit-details cmsit-inner-tracker-3d; do
+for name in cmsit-parts cmsit-interactive cmsit-legacy cmsit-register-dashboards cmsit-inner-tracker-3d; do
   render_template \
     "${GRAFANA_DIR}/provisioning/dashboards/${name}.yaml.template" \
     "${GRAFANA_DIR}/conf/provisioning/dashboards/${name}.yaml" \

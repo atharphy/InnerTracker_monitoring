@@ -18,7 +18,10 @@ FILES = {'TBPX': 'barrel_geometry.yaml', 'TFPX': 'forward_geometry.yaml', 'TEPX'
 # "register" values currently exist on cmsit_monitor_value in Prometheus, so
 # it's re-checked on its own timer instead of only reacting to a file change.
 CHIP_DETAILS_INTERVAL_SECONDS = 10
-CHIP_DETAILS_DESTINATION = 'cmsit-details'
+# All three chip-details dashboards (one per source: parts, interactive, 3d)
+# live together in their own "register_dashboards" folder, separate from
+# the parts/interactive/3d dashboards themselves in "InnerTracker".
+CHIP_DETAILS_DESTINATION = 'cmsit-register-dashboards'
 
 
 def atomic(path, data):
@@ -124,7 +127,7 @@ def sync_chip_details(root, grafana):
     the Ph2_ACF side (allowlist change, new virtual register) shows up
     without anyone having to remember to re-run the generator by hand."""
     pending = []
-    for kind in ('parts', 'interactive'):
+    for kind in ('parts', 'interactive', '3d'):
         project = root / ('inner_tracker_dashboard_' + kind)
         result = subprocess.run(
             [sys.executable, 'generate_dashboard_chip_details.py'],
