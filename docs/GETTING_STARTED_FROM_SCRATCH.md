@@ -104,6 +104,7 @@ picks itself up from your sourced Ph2_ACF (step 3) the first time you run
 `bin/bootstrap.sh`, `CABLING_DB_API_URL`/`CABLING_DB_API_KEY` are already
 filled in for step 7, and the cabling DB host and "send data to the
 central instance" settings point at the VM already.
+Once the path is set run,
 
 ```bash
 bin/bootstrap.sh    # one-time: downloads Grafana/Prometheus, renders config
