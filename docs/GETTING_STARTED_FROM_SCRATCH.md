@@ -1,8 +1,9 @@
 # From a fresh machine to Grafana dashboards
 
 A step-by-step path for a new user/machine: clone Ph2_ACF, clone DCAquery4IT,
-add your module to the cabling DB, turn on CSV monitoring in your hardware
-XML, and run this stack - ending with live register data in Grafana.
+read your module's eFuses with it, add the module to the cabling DB, turn on
+CSV monitoring in your hardware XML, run this stack, and run a calibration -
+ending with live register data in Grafana.
 
 This assumes the central instance (Prometheus + Grafana, shared by everyone)
 is already running on the VM. You're setting up your own machine to talk to
@@ -42,7 +43,30 @@ source setup_dcaquery4it.sh
 cd ../Ph2_ACF
 ```
 
-## 4. Add your module to the cabling DB
+## 4. Run DCAquery4IT to read your module's eFuses
+
+With your hardware connected and your hardware XML ready, run:
+
+```bash
+DCAquery4IT -f /path/to/your/hardware.xml
+```
+
+This reads each chip's eFuse (and the lpGBT's) straight off the connected
+hardware via Ph2_ACF, looks the module and portcard up in DCA, and writes a
+combined CSV next to your XML (`<xml-name>.csv` by default) with everything
+you need for the next step. It takes a few minutes. Useful flags:
+
+- `--logs` - print the full hardware/DCA logs instead of just a summary (also
+  always saved to `<xml-name>.DCAquery4IT.log` either way)
+- `--dummy-module-id ID` / `--dummy-portcard-id ID` - use a placeholder ID
+  when the module/portcard isn't registered in DCA yet
+- `--no-dca` - skip the DCA lookup entirely and use dummy identifiers (useful
+  for a quick bench test with no DCA connectivity)
+
+Open the output CSV - it has the module serial and each chip's eFuse, which
+is exactly what the next step asks for.
+
+## 5. Add your module to the cabling DB
 
 This is done once per module, on the central VM, by whoever administers it
 (not something your own machine needs direct DB access for). Give them your
@@ -95,7 +119,7 @@ anything, and `--remove` to take a module back out.
 Once added, this stack's cabling-DB sync picks the module up automatically -
 nothing else to do for this step.
 
-## 5. Turn on CSV monitoring in your hardware XML
+## 6. Turn on CSV monitoring in your hardware XML
 
 Open the XML file you run Ph2_ACF with and find the `<Monitoring ...>`
 element. Add `csvDump="1"` to it:
@@ -107,7 +131,7 @@ element. Add `csvDump="1"` to it:
 This is the one Ph2_ACF-side setting you need per run - it's what makes
 Ph2_ACF actually write the monitoring CSV files this stack reads from.
 
-## 6. Set up this stack
+## 7. Set up this stack
 
 ```bash
 git clone https://github.com/atharphy/InnerTracker_monitoring.git
@@ -145,10 +169,22 @@ the VM administrator also needs to allow your machine through its firewall
 once, with `scripts/allow_client.sh <your-ip> 9095 "<your machine's name>"`
 run on the VM.
 
-## 7. Run a calibration and look at Grafana
+## 8. Run a calibration with CMSITminiDAQ
 
-Run any calibration from Ph2_ACF as usual (e.g. `CMSITminiDAQ -f
-<your.xml> -c pixelalive`). While it's running:
+```bash
+CMSITminiDAQ -f /path/to/your/hardware.xml -c pixelalive
+```
+
+`-c`/`--calib` picks which calibration to run - e.g. `latency`, `pixelalive`,
+`noise`, `scurve`, `gain`, `physics`, and others (`CMSITminiDAQ --help` lists
+the full set). As long as `csvDump="1"` is set (step 6) and the stack is
+running (step 7), every register value Ph2_ACF reads during the run gets
+written to CSV, picked up by the exporter, and scraped by Prometheus within
+a second or two.
+
+## 9. Look at Grafana
+
+While (or after) the calibration runs:
 
 - Your own machine's dashboards: `http://localhost:<GRAFANA_HTTP_PORT>`
   (3333 by default)
