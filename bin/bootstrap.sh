@@ -157,6 +157,22 @@ render_template \
   PROMETHEUS_SERVER_URL="${PROMETHEUS_SERVER_URL}"
 echo "Rendered ${STACK_ROOT}/config/generated/csvMonitoringSettings.conf"
 
+# If paths.conf points PH2ACF_MONITORING_CONFIG somewhere other than the file
+# we just rendered (e.g. into Ph2_ACF's own settings/ directory, because that's
+# the only place its own config loader looks by default), keep that location
+# in sync with a symlink instead of a one-time copy - otherwise it silently
+# goes stale the moment someone re-runs bootstrap.sh after changing paths.conf,
+# with no error on either side to say so.
+GENERATED_MONITORING_CONFIG="${STACK_ROOT}/config/generated/csvMonitoringSettings.conf"
+if [[ -n "${PH2ACF_MONITORING_CONFIG:-}" && "${PH2ACF_MONITORING_CONFIG}" != "${GENERATED_MONITORING_CONFIG}" ]]; then
+  mkdir -p "$(dirname "${PH2ACF_MONITORING_CONFIG}")"
+  if [[ -e "${PH2ACF_MONITORING_CONFIG}" && ! -L "${PH2ACF_MONITORING_CONFIG}" ]]; then
+    echo "Note: ${PH2ACF_MONITORING_CONFIG} was a plain file (not a symlink) - replacing it with a symlink to the generated config."
+  fi
+  ln -sf "${GENERATED_MONITORING_CONFIG}" "${PH2ACF_MONITORING_CONFIG}"
+  echo "Symlinked ${PH2ACF_MONITORING_CONFIG} -> ${GENERATED_MONITORING_CONFIG}"
+fi
+
 # Seed the one dashboard JSON sync_dashboards.py can't create from scratch -
 # it only ever edits an existing provisioned 3D panel, never creates one.
 SEED_3D="${GRAFANA_DIR}/data/provisioned-dashboards/cmsit-inner-tracker-3d/cmsit-inner-tracker-3d.json"

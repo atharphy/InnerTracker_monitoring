@@ -22,14 +22,20 @@ if [[ ! -f "${CONFIG_FILE}" ]]; then
   exit 1
 fi
 
-CSV_ARGUMENTS=()
-if [[ -n "${CSV_DIRECTORY}" ]]; then
-  if [[ ! -d "${CSV_DIRECTORY}" ]]; then
-    echo "ERROR: CSV directory does not exist: ${CSV_DIRECTORY}" >&2
-    exit 1
-  fi
-  CSV_ARGUMENTS=(--csv-directory "${CSV_DIRECTORY}")
+if [[ -z "${CSV_DIRECTORY}" ]]; then
+  echo "ERROR: PH2ACF_MONITORING_CSV is not set in config/paths.conf and no CSV directory was given on the command line." >&2
+  echo "This must be the absolute path Ph2_ACF actually writes monitoring CSVs to - the exporter cannot safely guess" >&2
+  echo "it from csv_output_directory in the config above, because that value is resolved by Ph2_ACF relative to the" >&2
+  echo "hardware XML's own directory, which this exporter has no way to know. Guessing wrong fails silently: the" >&2
+  echo "exporter starts fine and serves metrics with zero samples, with nothing to say why - set PH2ACF_MONITORING_CSV" >&2
+  echo "explicitly instead." >&2
+  exit 1
 fi
+if [[ ! -d "${CSV_DIRECTORY}" ]]; then
+  echo "ERROR: CSV directory does not exist: ${CSV_DIRECTORY}" >&2
+  exit 1
+fi
+CSV_ARGUMENTS=(--csv-directory "${CSV_DIRECTORY}")
 
 PYTHON_EXECUTABLE="${PYTHON_EXECUTABLE:-python3}"
 LOG_FILE="${ROOT_DIR}/csv_exporter.log"

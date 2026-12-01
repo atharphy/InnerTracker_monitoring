@@ -24,9 +24,15 @@
 # generated file there after every bin/bootstrap.sh run (or symlink it).
 PH2ACF_MONITORING_CONFIG=${STACK_ROOT}/config/generated/csvMonitoringSettings.conf
 
-# Directory where Ph2_ACF actually writes its monitoring CSVs. Leave blank to
-# use whatever csv_output_directory in the config above resolves to.
-PH2ACF_MONITORING_CSV=
+# REQUIRED: the absolute path Ph2_ACF actually writes monitoring CSVs to -
+# i.e. csv_output_directory in the config above, resolved against the
+# directory your hardware XML lives in (Ph2_ACF resolves it relative to the
+# XML, not to this stack). The exporter has no way to know where your XML
+# is, so it can't safely derive this on its own - leaving it blank starts
+# the exporter fine but with it watching the wrong directory, so it serves
+# metrics with zero samples forever and nothing says why. Example:
+#   /home/<user>/<your_run_dir>/monitoring_csv
+PH2ACF_MONITORING_CSV=/path/to/your/run/directory/monitoring_csv
 
 # Extra Prometheus server URL(s) to append to prometheus_server_url in the
 # generated csvMonitoringSettings.conf, comma-separated, in ADDITION to this
