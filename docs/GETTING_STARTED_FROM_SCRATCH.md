@@ -89,18 +89,22 @@ cp config/paths.conf.example config/paths.conf
 Open `config/paths.conf` and set the one thing it can't figure out on its
 own:
 
-- **`PH2ACF_MONITORING_CSV`** - the absolute path to the `monitoring_csv`
-  directory Ph2_ACF writes to for your run (next to your hardware XML, inside
-  whatever directory you run Ph2_ACF from). This is genuinely per-run, so
-  there's no way to default it for you.
+- **`PH2ACF_MONITORING_CSV`** - the absolute path to the directory Ph2_ACF
+  actually writes monitoring CSVs to for your run. This is
+  `csv_output_directory` from `csvMonitoringSettings.conf` (defaults to
+  `monitoring_csv`), resolved against the directory *your hardware XML*
+  lives in - e.g. if your XML is at `/home/you/run1/CMSIT.xml` and
+  `csv_output_directory` is left at its default, this is
+  `/home/you/run1/monitoring_csv`. This is genuinely per-run (it depends on
+  wherever you happen to be running Ph2_ACF from), so there's no way to
+  default it for you.
 
 Everything else already defaults correctly for a normal setup:
 `PH2ACF_MONITORING_CONFIG` auto-detects itself from your sourced Ph2_ACF
 (step 3) the first time you run `bin/bootstrap.sh`, `CABLING_DB_API_URL`/
-`CABLING_DB_API_KEY` already come filled in for step 7 (this is a trial
-cabling DB - that key gets rotated once it's not), and the cabling DB host
-and the "send data to the central instance" settings also already point at the
-VM out of the box.
+`CABLING_DB_API_KEY` already come filled in for step 7, and the cabling DB
+host and the "send data to the central instance" settings also already
+point at the VM out of the box.
 
 ```bash
 bin/bootstrap.sh    # one-time: downloads Grafana/Prometheus, renders config
