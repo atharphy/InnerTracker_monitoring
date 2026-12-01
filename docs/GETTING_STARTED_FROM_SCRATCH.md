@@ -41,12 +41,11 @@ cd Ph2_ACF
 source setup.sh
 cd ../dcaquery4it
 source setup_dcaquery4it.sh
-cd ../Ph2_ACF
 ```
 
 ## 4. Run DCAquery4IT to read your module's eFuses
 
-With your hardware connected and your hardware XML ready, run:
+With your hardware connected and your hardware XML ready, go to the directory containing the hardware XML and run:
 
 ```bash
 DCAquery4IT -f /path/to/your/hardware.xml
