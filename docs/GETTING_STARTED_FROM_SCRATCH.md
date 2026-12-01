@@ -1,8 +1,8 @@
 # From a fresh machine to Grafana dashboards
 
 A step-by-step path for a new user/machine: clone Ph2_ACF, clone DCAquery4IT,
-read your module's eFuses with it, add the module to the cabling DB, turn on
-CSV monitoring in your hardware XML, run this stack, and run a calibration -
+read your module's eFuses with it, turn on CSV monitoring in your hardware
+XML, run this stack, add the module to the cabling DB, and run a calibration -
 ending with live register data in Grafana.
 
 This assumes the central instance (Prometheus + Grafana, shared by everyone)
@@ -54,7 +54,7 @@ DCAquery4IT -f /path/to/your/hardware.xml
 This reads each chip's eFuse (and the lpGBT's) straight off the connected
 hardware via Ph2_ACF, looks the module and portcard up in DCA, and writes a
 combined CSV next to your XML (`<xml-name>.csv` by default) with everything
-you need for the next step. It takes a few minutes. Useful flags:
+you need for a later step. It takes a few minutes. Useful flags:
 
 - `--logs` - print the full hardware/DCA logs instead of just a summary (also
   always saved to `<xml-name>.DCAquery4IT.log` either way)
@@ -64,17 +64,64 @@ you need for the next step. It takes a few minutes. Useful flags:
   for a quick bench test with no DCA connectivity)
 
 Open the output CSV - it has the module serial and each chip's eFuse, which
-is exactly what the next step asks for.
+is exactly what step 7 asks for.
 
-## 5. Add your module to the cabling DB
+## 5. Turn on CSV monitoring in your hardware XML
+
+Open the XML file you run Ph2_ACF with and find the `<Monitoring ...>`
+element. Add `csvDump="1"` to it:
+
+```xml
+<Monitoring type="RD53B" enable="1" silentRunning="0" csvDump="1">
+```
+
+This is the one Ph2_ACF-side setting you need per run - it's what makes
+Ph2_ACF actually write the monitoring CSV files this stack reads from.
+
+## 6. Set up this stack
+
+```bash
+git clone https://github.com/atharphy/InnerTracker_monitoring.git
+cd InnerTracker_monitoring
+cp config/paths.conf.example config/paths.conf
+```
+
+Open `config/paths.conf` and set the one thing it can't figure out on its
+own:
+
+- **`PH2ACF_MONITORING_CSV`** - the absolute path to the `monitoring_csv`
+  directory Ph2_ACF writes to for your run (next to your hardware XML, inside
+  whatever directory you run Ph2_ACF from). This is genuinely per-run, so
+  there's no way to default it for you.
+- **`CABLING_DB_API_KEY`** - needed for `scripts/cabling_db_client.sh` in
+  step 7. Ask whoever runs the central instance for the shared key;
+  `CABLING_DB_API_URL` already defaults to the VM.
+
+Everything else already defaults correctly for a normal setup:
+`PH2ACF_MONITORING_CONFIG` auto-detects itself from your sourced Ph2_ACF
+(step 3) the first time you run `bin/bootstrap.sh`, and the cabling DB host
+and the "send data to the central instance" settings already point at the
+VM out of the box.
+
+```bash
+bin/bootstrap.sh    # one-time: downloads Grafana/Prometheus, renders config
+bin/start_all.sh
+```
+
+If this is the very first machine ever sending data to the central
+instance, the VM administrator needs to allow your machine through its
+firewall once, with `scripts/allow_client.sh <your-ip> 9095 "<your
+machine's name>"` run on the VM. This is separate from the cabling DB API
+in step 7 - it's only for your own Prometheus forwarding its metrics to the
+central one.
+
+## 7. Add your module to the cabling DB
 
 Do this yourself from your own machine with `scripts/cabling_db_client.sh` -
 no SSH login to the central instance, no firewall rule, nothing for anyone
 to administer on your behalf. It talks to the cabling DB API over HTTP,
-authenticated with a shared key (`CABLING_DB_API_URL`/`CABLING_DB_API_KEY`
-in your `paths.conf`, step 7 - ask whoever runs the central instance for the
-key; the URL already defaults to the VM). Run it with no arguments for the
-same interactive prompts as `add_module.sh`:
+authenticated with the shared key you set in step 6. Run it with no
+arguments for the same interactive prompts as `add_module.sh`:
 
 ```
 === Observed module tool ===
@@ -117,55 +164,6 @@ takes the same position flags to undo it, and `scripts/cabling_db_client.sh expo
 Once added, this stack's cabling-DB sync picks the module up automatically
 (it uses this same API) - nothing else to do for this step.
 
-## 6. Turn on CSV monitoring in your hardware XML
-
-Open the XML file you run Ph2_ACF with and find the `<Monitoring ...>`
-element. Add `csvDump="1"` to it:
-
-```xml
-<Monitoring type="RD53B" enable="1" silentRunning="0" csvDump="1">
-```
-
-This is the one Ph2_ACF-side setting you need per run - it's what makes
-Ph2_ACF actually write the monitoring CSV files this stack reads from.
-
-## 7. Set up this stack
-
-```bash
-git clone https://github.com/atharphy/InnerTracker_monitoring.git
-cd InnerTracker_monitoring
-cp config/paths.conf.example config/paths.conf
-```
-
-Open `config/paths.conf` and set the one thing it can't figure out on its
-own:
-
-- **`PH2ACF_MONITORING_CSV`** - the absolute path to the `monitoring_csv`
-  directory Ph2_ACF writes to for your run (next to your hardware XML, inside
-  whatever directory you run Ph2_ACF from). This is genuinely per-run, so
-  there's no way to default it for you.
-- **`CABLING_DB_API_KEY`** - needed for `scripts/cabling_db_client.sh` in
-  step 5. Ask whoever runs the central instance for the shared key;
-  `CABLING_DB_API_URL` already defaults to the VM.
-
-Everything else already defaults correctly for a normal setup:
-`PH2ACF_MONITORING_CONFIG` auto-detects itself from your sourced Ph2_ACF
-(step 3) the first time you run `bin/bootstrap.sh`, and the cabling DB host
-and the "send data to the central instance" settings already point at the
-VM out of the box.
-
-```bash
-bin/bootstrap.sh    # one-time: downloads Grafana/Prometheus, renders config
-bin/start_all.sh
-```
-
-If this is the very first machine ever sending data to the central
-instance, the VM administrator needs to allow your machine through its
-firewall once, with `scripts/allow_client.sh <your-ip> 9095 "<your
-machine's name>"` run on the VM. This is separate from the cabling DB API
-in step 5 - it's only for your own Prometheus forwarding its metrics to the
-central one.
-
 ## 8. Run a calibration with CMSITminiDAQ
 
 ```bash
@@ -174,8 +172,8 @@ CMSITminiDAQ -f /path/to/your/hardware.xml -c pixelalive
 
 `-c`/`--calib` picks which calibration to run - e.g. `latency`, `pixelalive`,
 `noise`, `scurve`, `gain`, `physics`, and others (`CMSITminiDAQ --help` lists
-the full set). As long as `csvDump="1"` is set (step 6) and the stack is
-running (step 7), every register value Ph2_ACF reads during the run gets
+the full set). As long as `csvDump="1"` is set (step 5) and the stack is
+running (step 6), every register value Ph2_ACF reads during the run gets
 written to CSV, picked up by the exporter, and scraped by Prometheus within
 a second or two.
 
