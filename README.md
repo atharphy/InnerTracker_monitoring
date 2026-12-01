@@ -88,14 +88,32 @@ environment) - `bin/bootstrap.sh` keeps that location in sync with the
 rendered config via a symlink automatically now, so this only needs setting
 once.
 
-### If Ph2_ACF and this stack run on different machines
+### The cabling DB, and getting SSH access to it set up
 
-Point `config/paths.conf`'s `CABLING_DB_HOST` at an SSH alias (configured in
-`~/.ssh/config`, passwordless) for whichever machine hosts the cabling DB and
-its `export.py` tooling, and set `CABLING_DB_EXPORT_DIR` to the path on *that*
-machine. Leave `CABLING_DB_HOST` empty when the cabling DB is local to this
-same machine - `components/cabling_db/sync_cabling.sh` picks the right mode
-automatically. Either way it also works as a one-shot: `sync_cabling.sh --once`.
+`CABLING_DB_HOST`/`CABLING_DB_EXPORT_DIR` in `paths.conf.example` already
+default to the real cabling DB host (`root@cmx-trk-prometheus-instance.cern.ch`,
+a literal `user@host` - no `~/.ssh/config` alias needed for this to work) and
+the real path there. Leave `CABLING_DB_HOST` empty instead only if the
+cabling DB and its `export.py` tooling happen to be local to this same
+machine; `components/cabling_db/sync_cabling.sh` picks the right mode
+automatically either way, and also works as a one-shot:
+`sync_cabling.sh --once`.
+
+This needs passwordless SSH to that host, which `bin/bootstrap.sh` checks
+for automatically every run:
+
+- **Already works?** Prints a one-line confirmation, nothing else to do -
+  this is the normal case once it's been set up once.
+- **Doesn't work yet?** Generates a passphrase-less SSH key for you if you
+  don't already have one (needed for `sync_cabling.sh`'s own unattended
+  background loop to use it without being prompted), then prints the exact
+  `scripts/allow_ssh_key.sh "<your public key>" "<label>"` command for
+  whoever administers `CABLING_DB_HOST` to run **there** - trusting a new
+  machine's key is still their call to make, the same one-time,
+  per-machine decision as `scripts/allow_client.sh` is for the Prometheus
+  firewall rule above. Nothing else is blocked on this either way -
+  cabling-DB sync just retries on its own interval (`CABLING_SYNC_INTERVAL`,
+  default 60s) until it succeeds.
 
 ### Sending data to the central instance
 

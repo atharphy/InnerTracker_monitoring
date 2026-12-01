@@ -99,11 +99,20 @@ GRAFANA_UNSIGNED_PLUGINS=atharphy-cmsitinnertracker3d-panel
 # Cabling DB -> geometry YAML sync (components/cabling_db)
 # ===========================================================================
 
-# Leave CABLING_DB_HOST empty when the cabling DB (and export.py tooling)
-# live on this same machine. Set it to an SSH alias/hostname (configured in
-# ~/.ssh/config, key-based auth, no passphrase prompt) when the cabling DB
-# lives on a separate machine (e.g. a VM) that this host can reach over SSH.
-CABLING_DB_HOST=
-CABLING_DB_EXPORT_DIR=/path/to/export_db
+# Defaults to the real cabling DB host - a literal user@host, not an SSH
+# alias, so this works without needing anything added to ~/.ssh/config
+# first. Leave CABLING_DB_HOST empty instead if the cabling DB (and
+# export.py tooling) live on this same machine.
+#
+# Passwordless SSH to this host is required either way, and isn't
+# something bin/bootstrap.sh can fully automate: it generates a key for
+# you if you don't have one and tells you exactly what to send to whoever
+# administers that machine, but they still have to run scripts/allow_ssh_key.sh
+# there themselves to trust it - same one-time, per-machine trust decision
+# as scripts/allow_client.sh for the Prometheus firewall rule. Until that's
+# done, cabling-DB sync just retries on its own interval; nothing else here
+# is blocked by it.
+CABLING_DB_HOST=root@cmx-trk-prometheus-instance.cern.ch
+CABLING_DB_EXPORT_DIR=/root/athar_test/tools/export_db
 CABLING_SYNC_INTERVAL=60
 

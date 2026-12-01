@@ -190,6 +190,32 @@ if [[ ! -f "${SEED_3D}" ]]; then
   fi
 fi
 
+if [[ -n "${CABLING_DB_HOST:-}" ]]; then
+  echo "=== Cabling DB connectivity ==="
+  if ssh -o BatchMode=yes -o ConnectTimeout=5 "${CABLING_DB_HOST}" true 2>/dev/null; then
+    echo "Passwordless SSH to ${CABLING_DB_HOST} already works - nothing to do."
+  else
+    echo "Passwordless SSH to ${CABLING_DB_HOST} doesn't work yet."
+    KEY_FILE="${HOME}/.ssh/id_ed25519"
+    if [[ ! -f "${KEY_FILE}" ]]; then
+      echo "No SSH key found at ${KEY_FILE} - generating one (no passphrase, for"
+      echo "unattended use by components/cabling_db/sync_cabling.sh)."
+      ssh-keygen -t ed25519 -N "" -f "${KEY_FILE}" -q
+    fi
+    echo
+    echo "This machine's public key still needs to be trusted on"
+    echo "${CABLING_DB_HOST} before cabling-DB sync will work. Send this to"
+    echo "whoever administers that machine, and have them run it THERE (this"
+    echo "stack's own scripts/allow_ssh_key.sh does exactly this, if that"
+    echo "machine is also running this repo):"
+    echo
+    echo "  scripts/allow_ssh_key.sh \"$(cat "${KEY_FILE}.pub")\" \"$(whoami)@$(hostname -s)\""
+    echo
+    echo "bin/start_all.sh will still work without this - cabling-DB sync just"
+    echo "retries on its own interval until it succeeds."
+  fi
+fi
+
 echo "=== volkovlabs-echarts-panel plugin ==="
 if [[ ! -d "${GRAFANA_DIR}/data/plugins/volkovlabs-echarts-panel" ]]; then
   "${GRAFANA_DIR}/bin/grafana" cli \
