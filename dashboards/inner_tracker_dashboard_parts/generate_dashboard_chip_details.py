@@ -58,7 +58,18 @@ def prom_query(query):
 
 
 def get_register_units():
-    result = prom_query("cmsit_monitor_value")
+    # An explicit range selector, not a bare instant query: immune to
+    # PROMETHEUS_LOOKBACK_DELTA (set deliberately tight, ~3s, so a panel's
+    # own live value disappears quickly once genuinely stale - see
+    # fresh_expr()). Using that same tight window here to decide which
+    # registers currently *exist* made the panel list itself flicker:
+    # chips aren't written in perfect lockstep, so a register one chip
+    # happened not to report in the last ~3s at the exact moment this
+    # generator ran would vanish from the dashboard that cycle and
+    # reappear the next. max_over_time over FRESHNESS_SECONDS decouples
+    # "does this register exist at all" from "is this one sample fresh
+    # enough to plot," which fresh_expr() below still enforces per panel.
+    result = prom_query(f"max_over_time(cmsit_monitor_value[{FRESHNESS_SECONDS}s])")
     register_units = {}
 
     for item in result:
