@@ -49,16 +49,12 @@ This is done once per module, on the central VM, by whoever administers it
 module's section/position and each chip's eFuse code, and have them run:
 
 ```bash
-./add_module.sh \
-  --section TBPX --layer <L> --ring <R> --ladder <LADDER> \
-  --module-serial <YOUR_MODULE_SERIAL> \
-  --chip-efuse <efuse0> <efuse1> <efuse2> <efuse3>
+./add_module.sh
 ```
 
-(`--plus-z` instead of `--ladder` for TFPX/TEPX; add `--dry-run` first if you
-just want to see the computed placement without writing anything.) Running
-it with no arguments at all drops into an interactive prompt that asks for
-each value instead.
+with no arguments - it drops into an interactive prompt and asks for each
+value (section, layer/disk, ring, ladder or plus-z, module serial, and each
+chip's eFuse code in chip0/chip1/.../order) one at a time.
 
 Once added, this stack's cabling-DB sync picks the module up automatically -
 nothing else to do for this step.
