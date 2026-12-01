@@ -71,7 +71,35 @@ is exactly what the next step asks for.
 If the central instance has the cabling DB API enabled (`CABLING_DB_API_ENABLED=true`
 on the VM), you can do this yourself from your own machine, no SSH login
 needed - just an API key. With `CABLING_DB_API_URL`/`CABLING_DB_API_KEY` set
-in your `paths.conf` (step 7):
+in your `paths.conf` (step 7), run `scripts/cabling_db_client.sh` with no
+arguments for the same interactive prompts as `add_module.sh` below:
+
+```
+=== Observed module tool ===
+
+Add or remove an observed module? [add/remove]: add
+Section (TBPX/TFPX/TEPX): TBPX
+Layer number: 2
+Ring number: 3
+Ladder (phi/rod position): 5
+
+  Computed placement_key: ...
+  Found: Module Type 2 (2 chips)
+
+Module serial number: <YOUR_MODULE_SERIAL>
+  chip0 efuse: <efuse0>
+  chip1 efuse: <efuse1>
+
+About to add:
+  placement_key : ...
+  module_serial : <YOUR_MODULE_SERIAL>
+  chip0 efuse   : <efuse0>
+  chip1 efuse   : <efuse1>
+
+Commit this? [y/n]: y
+```
+
+or with arguments for the same result, no prompts:
 
 ```bash
 scripts/cabling_db_client.sh add \

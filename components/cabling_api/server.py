@@ -4,6 +4,8 @@ module can be added/removed or the DB exported without an SSH login to this
 machine - only a shared API key (CABLING_DB_API_KEY) is required.
 
 Endpoints (all require header "X-API-Key: <CABLING_DB_API_KEY>"):
+  GET    /position?section=&layer=&ring=&ladder=|plus_z=   -> what's at this
+         position, before you commit to adding a module there
   POST   /modules   {section, layer, ring, ladder?, plus_z?, module_serial, chip_efuses: [...]}
   DELETE /modules   {section, layer, ring, ladder?, plus_z?}
   GET    /export?section=TBPX|TFPX|TEPX|ALL   -> {"TBPX": "<csv>", ...}
@@ -14,6 +16,7 @@ Started by start_cabling_api.sh, which sources config/paths.conf for:
 """
 import json
 import os
+import re
 import subprocess
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -38,6 +41,33 @@ def add_module_args(body, remove=False):
         args += ["--module-serial", body["module_serial"]]
         args += ["--chip-efuse", *[str(e) for e in body["chip_efuses"]]]
     return args
+
+
+def position_args(query):
+    args = ["--section", query["section"], "--layer", str(query["layer"]), "--ring", str(query["ring"])]
+    if query.get("plus_z"):
+        args.append("--plus-z")
+    elif query.get("ladder") is not None:
+        args += ["--ladder", str(query["ladder"])]
+    args.append("--dry-run")
+    return args
+
+
+def run_position_lookup(args):
+    ok, out, err = run_add_module(args)
+    if not ok:
+        raise RuntimeError(err.strip() or out.strip())
+    placement_match = re.search(r"Computed placement_key: (\S+)", out)
+    exists_match = re.search(r"Theoretical slot exists: (True|False)(?: \((.+?), (\d+) chips?\))?", out)
+    if not exists_match:
+        raise RuntimeError(f"could not parse add_module.sh --dry-run output: {out!r}")
+    exists = exists_match.group(1) == "True"
+    return {
+        "placement_key": placement_match.group(1) if placement_match else None,
+        "exists": exists,
+        "device_type": exists_match.group(2) if exists else None,
+        "chip_count": int(exists_match.group(3)) if exists else None,
+    }
 
 
 def run_add_module(args):
@@ -107,6 +137,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self._authorized():
             return self._unauthorized()
         parsed = urlparse(self.path)
+        if parsed.path == "/position":
+            return self._handle_position(parse_qs(parsed.query))
         if parsed.path != "/export":
             return self._json(404, {"error": "not found"})
         section = parse_qs(parsed.query).get("section", ["ALL"])[0].upper()
@@ -115,6 +147,21 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"error": f"section must be one of {SECTIONS} or ALL"})
         try:
             self._json(200, {s: run_export(s) for s in wanted})
+        except Exception as error:
+            self._json(500, {"error": str(error)})
+
+    def _handle_position(self, qs):
+        try:
+            query = {
+                "section": qs["section"][0],
+                "layer": qs["layer"][0],
+                "ring": qs["ring"][0],
+                "ladder": qs.get("ladder", [None])[0],
+                "plus_z": qs.get("plus_z", ["false"])[0].lower() == "true",
+            }
+            self._json(200, run_position_lookup(position_args(query)))
+        except KeyError as error:
+            self._json(400, {"error": f"missing query param: {error}"})
         except Exception as error:
             self._json(500, {"error": str(error)})
 
