@@ -12,7 +12,7 @@ it, not setting up the VM itself.
 ## 1. Clone and build Ph2_ACF
 
 ```bash
-git clone https://gitlab.cern.ch/cmsinnertracker/Ph2_ACF.git
+git clone --recurse-submodules https://gitlab.cern.ch/cms_tk_ph2/Ph2_ACF.git
 cd Ph2_ACF
 mkdir build
 source setup.sh
