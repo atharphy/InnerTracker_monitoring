@@ -14,7 +14,6 @@ it, not setting up the VM itself.
 ```bash
 git clone https://gitlab.cern.ch/cmsinnertracker/Ph2_ACF.git
 cd Ph2_ACF
-git checkout myDev   # or whichever branch you're meant to run
 mkdir build
 source setup.sh
 cd build
