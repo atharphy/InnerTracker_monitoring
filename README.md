@@ -131,6 +131,27 @@ for automatically every run:
   cabling-DB sync just retries on its own interval (`CABLING_SYNC_INTERVAL`,
   default 60s) until it succeeds.
 
+### The cabling DB API - no SSH login needed at all
+
+If you'd rather not deal with SSH keys for the cabling DB, there's a second
+option: `components/cabling_api` runs a small HTTP API on whichever machine
+hosts the cabling DB, authenticated with a single shared `CABLING_DB_API_KEY`
+instead of a per-machine SSH trust decision. Set `CABLING_DB_API_ENABLED=true`
+on that machine only (never on a normal client) and `CABLING_DB_API_URL`/
+`CABLING_DB_API_KEY` everywhere else, and:
+
+- `scripts/cabling_db_client.sh add/remove` replaces logging into that
+  machine to run `add_module.sh` yourself.
+- `components/cabling_db/sync_cabling.sh` automatically prefers the API
+  over SSH the moment `CABLING_DB_API_URL`/`CABLING_DB_API_KEY` are both
+  set - same geometry YAML output either way (verified byte-for-byte
+  identical against the SSH path), just without needing SSH access at all.
+
+Unlike the SSH-key trust above, this key isn't tied to any one machine -
+anyone holding it can add/remove modules or export the DB, so treat it like
+a password and generate it with something like `openssl rand -hex 24`
+rather than typing something memorable.
+
 ### Sending data to the central instance
 
 There's a real, already-running central instance:
