@@ -45,7 +45,7 @@ bin/bootstrap.sh                   # downloads Prometheus/Grafana/Pushgateway,
 bin/start_all.sh
 ```
 
-Then open `http://localhost:<GRAFANA_HTTP_PORT>` (default 3000).
+Then open `http://localhost:<GRAFANA_HTTP_PORT>` (default 3333).
 
 `bin/bootstrap.sh` is safe to re-run - it skips anything already installed,
 but always re-renders config from the current `paths.conf`, so re-run it
@@ -175,9 +175,9 @@ in `config/paths.conf.example`.
 
 ## Where things actually live once running
 
-- Exporter metrics: `http://<EXPORTER_LISTEN_ADDRESS>:<EXPORTER_PORT><EXPORTER_METRICS_PATH>` (default `localhost:9101/metrics`)
-- Prometheus: `http://localhost:<port from PROMETHEUS_LISTEN_ADDRESS>` (default 9090)
-- Grafana: `http://localhost:<GRAFANA_HTTP_PORT>` (default 3000) - Parts, Interactive and 3D live under the "InnerTracker" folder; their three per-source Chip Details dashboards (one each, auto-regenerated from whatever registers currently exist in Prometheus - see `sync_chip_details()` in `dashboards/shared_config/sync_dashboards.py`) live together under a separate "register_dashboards" folder
+- Exporter metrics: `http://<EXPORTER_LISTEN_ADDRESS>:<EXPORTER_PORT><EXPORTER_METRICS_PATH>` (default `localhost:9191/metrics`)
+- Prometheus: `http://localhost:<port from PROMETHEUS_LISTEN_ADDRESS>` (default 9199)
+- Grafana: `http://localhost:<GRAFANA_HTTP_PORT>` (default 3333) - Parts, Interactive and 3D live under the "InnerTracker" folder; their three per-source Chip Details dashboards (one each, auto-regenerated from whatever registers currently exist in Prometheus - see `sync_chip_details()` in `dashboards/shared_config/sync_dashboards.py`) live together under a separate "register_dashboards" folder
 
 ### Opening a module/chip from the 3D view
 
@@ -201,16 +201,19 @@ has a camera/view state to lose.
 
 ### If a default port is already taken
 
-Common on a shared machine running more than one install. Check first:
+The defaults here (`3333`/`9199`/`9191`) were deliberately moved off
+Grafana/Prometheus/this exporter's own upstream conventional ports
+(`3000`/`9090`/`9101`) specifically because those are the ones most likely
+to already be bound by something else on a shared machine running more
+than one install. Check first:
 
 ```bash
-ss -ltn | grep -E ':3000|:9090|:9101'
+ss -ltn | grep -E ':3333|:9199|:9191'
 ```
 
-If any of those are already bound by something else, set `GRAFANA_HTTP_PORT`,
+If any of those are already bound too, set `GRAFANA_HTTP_PORT`,
 `PROMETHEUS_LISTEN_ADDRESS`'s port, and/or `EXPORTER_PORT` in `paths.conf` to
-free ports instead, then `bin/stop_all.sh` (if this install's own old ports
-are still running), `bin/bootstrap.sh` (re-renders every generated config
-with the new ports), and `bin/start_all.sh`. There's nothing special about
-3000/9090/9101 - they're just upstream's own conventional defaults, not a
-requirement.
+whatever's actually free, then `bin/stop_all.sh` (if this install's own old
+ports are still running), `bin/bootstrap.sh` (re-renders every generated
+config with the new ports), and `bin/start_all.sh`. There's nothing special
+about any of these numbers - just values that happened to be free.
