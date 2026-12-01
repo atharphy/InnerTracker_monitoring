@@ -167,6 +167,19 @@ echo "Rendered ${STACK_ROOT}/config/generated/csvMonitoringSettings.conf"
 # goes stale the moment someone re-runs bootstrap.sh after changing paths.conf,
 # with no error on either side to say so.
 GENERATED_MONITORING_CONFIG="${STACK_ROOT}/config/generated/csvMonitoringSettings.conf"
+
+# If paths.conf was left at its default (PH2ACF_MONITORING_CONFIG pointing at
+# the file we just rendered) and this shell already has a Ph2_ACF sourced
+# (PH2ACF_BASE_DIR set, exported by Ph2_ACF's own setup.sh), point at that
+# Ph2_ACF's settings/ directory instead - that's the one place its own config
+# loader looks by default, so this removes the one manual edit most installs
+# would otherwise need. An explicit, non-default PH2ACF_MONITORING_CONFIG in
+# paths.conf always wins; this only fills in the default case.
+if [[ "${PH2ACF_MONITORING_CONFIG:-}" == "${GENERATED_MONITORING_CONFIG}" && -n "${PH2ACF_BASE_DIR:-}" ]]; then
+  PH2ACF_MONITORING_CONFIG="${PH2ACF_BASE_DIR}/settings/csvMonitoringSettings.conf"
+  echo "Detected a sourced Ph2_ACF (PH2ACF_BASE_DIR=${PH2ACF_BASE_DIR}) - using its settings/ directory for PH2ACF_MONITORING_CONFIG instead of the paths.conf default."
+fi
+
 if [[ -n "${PH2ACF_MONITORING_CONFIG:-}" && "${PH2ACF_MONITORING_CONFIG}" != "${GENERATED_MONITORING_CONFIG}" ]]; then
   mkdir -p "$(dirname "${PH2ACF_MONITORING_CONFIG}")"
   if [[ -e "${PH2ACF_MONITORING_CONFIG}" && ! -L "${PH2ACF_MONITORING_CONFIG}" ]]; then

@@ -18,10 +18,19 @@
 # config/generated/csvMonitoringSettings.conf, filling in exporter_path,
 # exporter_listen_address/port, exporter_promtool_path and
 # prometheus_server_url from the values below — you never hand-edit those.
-# The default here points straight at that generated file. If your Ph2_ACF
-# checkout needs its monitoring config to literally live under its own
-# settings/ directory, point this at that location instead and copy the
-# generated file there after every bin/bootstrap.sh run (or symlink it).
+# The default here points straight at that generated file, and
+# bin/bootstrap.sh symlinks it into place automatically.
+#
+# Ph2_ACF itself only ever looks in its own settings/ directory by default
+# (or $CMSIT_MONITORING_CONFIG if that's set) - it never reads this file
+# directly. So if you leave this at the default below AND you run
+# bin/bootstrap.sh from a shell where Ph2_ACF's own setup.sh has already
+# been sourced (so PH2ACF_BASE_DIR is set), bootstrap.sh picks that up
+# automatically and symlinks into ${PH2ACF_BASE_DIR}/settings/ for you -
+# nothing to change here in that case. Only override this by hand if you
+# want the config to live somewhere else (e.g. Ph2_ACF and this stack run
+# on different machines, or you want to set $CMSIT_MONITORING_CONFIG
+# yourself and point it elsewhere).
 PH2ACF_MONITORING_CONFIG=${STACK_ROOT}/config/generated/csvMonitoringSettings.conf
 
 # REQUIRED: the absolute path Ph2_ACF actually writes monitoring CSVs to -

@@ -70,23 +70,34 @@ change - change `paths.conf`, re-run `bin/bootstrap.sh`, done. The only
 reason to open a `.template` file is to change what gets generated for
 *every* install (e.g. adding a new scrape target), not to configure your own.
 
-### `PH2ACF_MONITORING_CSV` is required
+### The one thing you actually have to set by hand: `PH2ACF_MONITORING_CSV`
 
-Set it to the absolute path Ph2_ACF actually writes monitoring CSVs to -
-i.e. `csv_output_directory` in `settings/csvMonitoringSettings.conf`,
-resolved against the directory *your hardware XML* lives in (Ph2_ACF
-resolves that path relative to the XML, not to this stack, so the exporter
-has no way to derive it on its own). `components/exporter/start_exporter.sh`
-now refuses to start if this is unset, rather than silently watching a
-guessed-wrong directory and serving metrics with zero samples forever with
-nothing to say why.
-
-Also keep `PH2ACF_MONITORING_CONFIG` pointed at wherever Ph2_ACF's config
-loader actually looks (its own `settings/csvMonitoringSettings.conf` by
+`PH2ACF_MONITORING_CONFIG` - where Ph2_ACF's config loader looks for its
+monitoring config (its own `settings/csvMonitoringSettings.conf` by
 default, unless `CMSIT_MONITORING_CONFIG` is set in Ph2_ACF's own
-environment) - `bin/bootstrap.sh` keeps that location in sync with the
-rendered config via a symlink automatically now, so this only needs setting
-once.
+environment) - does **not** need setting by hand on a normal install.
+`bin/bootstrap.sh` detects it for you: if you run it from a shell where
+Ph2_ACF's own `setup.sh` has already been sourced (so `PH2ACF_BASE_DIR` is
+set) and you've left `PH2ACF_MONITORING_CONFIG` at its default in
+`paths.conf`, it automatically symlinks
+`${PH2ACF_BASE_DIR}/settings/csvMonitoringSettings.conf` to the rendered
+config - and keeps that symlink in sync on every re-run. Only override it
+by hand for something unusual (Ph2_ACF and this stack on different
+machines, or you're setting `$CMSIT_MONITORING_CONFIG` yourself to point
+somewhere else).
+
+`PH2ACF_MONITORING_CSV` can't be auto-detected the same way, and is worth
+understanding why: it needs the absolute path Ph2_ACF actually writes
+monitoring CSVs to - i.e. `csv_output_directory` in
+`settings/csvMonitoringSettings.conf`, resolved against the directory
+*your hardware XML* lives in. Ph2_ACF resolves that path relative to the
+XML it's run with, which varies per run and isn't something any
+environment variable records - so there's no `PH2ACF_BASE_DIR`-style
+signal for the exporter to read instead. This is the one field you set
+once per run directory. `components/exporter/start_exporter.sh` refuses to
+start if it's unset, rather than silently watching a guessed-wrong
+directory and serving metrics with zero samples forever with nothing to
+say why.
 
 ### The cabling DB, and getting SSH access to it set up
 
