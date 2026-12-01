@@ -93,14 +93,13 @@ own:
   directory Ph2_ACF writes to for your run (next to your hardware XML, inside
   whatever directory you run Ph2_ACF from). This is genuinely per-run, so
   there's no way to default it for you.
-- **`CABLING_DB_API_KEY`** - needed for `scripts/cabling_db_client.sh` in
-  step 7. Ask whoever runs the central instance for the shared key;
-  `CABLING_DB_API_URL` already defaults to the VM.
 
 Everything else already defaults correctly for a normal setup:
 `PH2ACF_MONITORING_CONFIG` auto-detects itself from your sourced Ph2_ACF
-(step 3) the first time you run `bin/bootstrap.sh`, and the cabling DB host
-and the "send data to the central instance" settings already point at the
+(step 3) the first time you run `bin/bootstrap.sh`, `CABLING_DB_API_URL`/
+`CABLING_DB_API_KEY` already come filled in for step 7 (this is a trial
+cabling DB - that key gets rotated once it's not), and the cabling DB host
+and the "send data to the central instance" settings also already point at the
 VM out of the box.
 
 ```bash

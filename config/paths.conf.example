@@ -143,11 +143,13 @@ CABLING_DB_API_PORT=9097
 CABLING_DB_API_URL=http://cmx-trk-prometheus-instance.cern.ch:9097
 
 # Shared secret, required on both the machine running the API and every
-# client calling it. Generate one with e.g. `openssl rand -hex 24` and set
-# the same value everywhere - there's no per-machine identity here, unlike
-# the SSH-key trust above, so anyone with this key can add/remove modules
-# or export the DB.
-CABLING_DB_API_KEY=
+# client calling it. The value below is the real, currently-live key for
+# the trial cabling DB this stack points at by default - rotate it (e.g.
+# `openssl rand -hex 24`, same value everywhere) once this is anything
+# other than a trial, since anyone with this key can add/remove modules or
+# export the DB and there's no per-machine identity here, unlike the
+# SSH-key trust above.
+CABLING_DB_API_KEY=96d352917b76a7fae6451607a222da7d35a0f2e3c39dd318
 
 # Only read on the machine running the API (CABLING_DB_API_ENABLED=true) -
 # the directory containing add_module.sh.
