@@ -31,6 +31,9 @@ dashboards/                  inner_tracker_dashboard_parts/interactive (the Part
 settings/                    csvMonitoringSettings.conf.template - the Ph2_ACF-side config,
                               rendered by bin/bootstrap.sh into config/generated/
 docs/                        PROMETHEUS_TIMING.md and this stack's other notes
+scripts/                     allow_client.sh - run on a central/receiving instance to
+                              allowlist a new sending machine's IP (see "Sending data
+                              to the central instance" below)
 ```
 
 ## First-time setup
@@ -94,47 +97,70 @@ machine. Leave `CABLING_DB_HOST` empty when the cabling DB is local to this
 same machine - `components/cabling_db/sync_cabling.sh` picks the right mode
 automatically. Either way it also works as a one-shot: `sync_cabling.sh --once`.
 
-### Sending data to a remote or central Prometheus
+### Sending data to the central instance
 
-Prometheus is pull-based: nothing here ever "pushes" metrics on its own
-except through one of the two mechanisms below. Both are already wired into
-`config/paths.conf` - pick whichever matches your topology.
+There's a real, already-running central instance:
+`cmx-trk-prometheus-instance.cern.ch`, Prometheus on port `9095` (it always
+starts with `--web.enable-remote-write-receiver` - see
+`components/prometheus/start_prometheus.sh`), Grafana on port `3333`. It's
+a second copy of this same stack, just running only Prometheus + Grafana
+(no local exporter - there's no Ph2_ACF to tail there), kept up
+continuously by whoever administers that machine. You never need to touch
+that machine yourself for this - only the one-time firewall step below,
+which has to be run there by whoever administers it.
 
-**A. Forward everything this Prometheus scrapes to a central Prometheus**
-(this is the real pattern already running between a remote test setup and
-`cmx-trk-prometheus`: the remote site's local Prometheus `remote_write`s into
-the central one, which accepts it because it's started with
-`--web.enable-remote-write-receiver` - this stack's own
-`components/prometheus/start_prometheus.sh` already passes that flag too, so
-it can equally be the *receiving* end for someone else).
+**On your own machine** (the one actually running Ph2_ACF), in
+`config/paths.conf`:
 
+```ini
+PROMETHEUS_REMOTE_WRITE_URL=http://cmx-trk-prometheus-instance.cern.ch:9095/api/v1/write
 ```
-# config/paths.conf
-PROMETHEUS_REMOTE_WRITE_URL=http://<central-host>:<port>/api/v1/write
-```
 
-Re-run `bin/bootstrap.sh` to render it into `prometheus.yml`. Leave this
-blank to not forward anywhere - the local Prometheus still works standalone.
-
-**B. Let a remote Prometheus scrape this exporter directly instead** (no
-local Prometheus forwarding involved):
-
-```
-# config/paths.conf
-EXPORTER_LISTEN_ADDRESS=0.0.0.0          # not localhost - must accept remote connections
-PROMETHEUS_SERVER_URL_EXTRA=http://<remote-prometheus-host>:<port>
-```
-Re-run `bin/bootstrap.sh`, then add this machine as a `static_configs` target
-in the remote Prometheus's own `prometheus.yml`.
-
-**Either way, open the firewall** for the receiving port, scoped to the
-specific sending machine's IP - this is exactly how `cmx-trk-prometheus`
-allowlists the setup that writes into it:
+Then:
 
 ```bash
-firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="<sender-ip>" port port="<port>" protocol="tcp" accept'
-firewall-cmd --reload
+bin/bootstrap.sh   # re-renders prometheus.yml with the new remote_write target
+bin/reset_all.sh   # or bin/start_all.sh if the stack isn't running yet
 ```
+
+Leave `PROMETHEUS_REMOTE_WRITE_URL` blank to not forward anywhere - your
+local Prometheus (and all your local dashboards) keep working standalone
+either way; this only adds a second copy of everything going to the
+central instance too.
+
+**One-time, on the central instance itself** (`cmx-trk-prometheus-instance.cern.ch`,
+run by whoever administers it - not something you do from your own
+machine): your machine's IP needs to be allowlisted, once, with
+`scripts/allow_client.sh`:
+
+```bash
+ssh cabling-vm   # or whatever your own SSH alias for that host is
+cd /root/software/InnerTracker_monitoring
+scripts/allow_client.sh <your-machine-ip> 9095 "<a label, e.g. your hostname>"
+```
+
+It's idempotent (safe to re-run, does nothing if that IP is already
+allowlisted) and prints the full current allowlist for that port
+afterward, so it's easy to confirm. Find your own machine's real,
+routable IP with `hostname -I` or `ip -4 addr show` (not `127.0.0.1` or a
+private Docker/bridge address - typically the one in a `12X.14X.x.x`-style
+range on a CERN machine).
+
+Once both sides are done, check `http://cmx-trk-prometheus-instance.cern.ch:3333`
+(the central Grafana) for your data alongside everyone else's - same
+dashboards, same "InnerTracker" and "register_dashboards" folders, just
+fed from however many machines have been allowlisted so far.
+
+#### If you'd rather be scraped than push (uncommon)
+
+The other direction also works, if your setup can't push outbound for some
+reason: `EXPORTER_LISTEN_ADDRESS=0.0.0.0` (not `localhost`) plus
+`PROMETHEUS_SERVER_URL_EXTRA=http://<remote-prometheus-host>:<port>` in
+your own `paths.conf`, then add your machine as a `static_configs` target
+in the remote Prometheus's own `prometheus.yml` by hand - this needs an
+edit on the receiving side for every new machine, which is exactly what
+the push-based approach above avoids, so prefer that unless you have a
+specific reason not to.
 
 ## Day to day
 
