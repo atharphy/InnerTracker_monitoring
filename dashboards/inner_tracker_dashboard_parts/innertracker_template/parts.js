@@ -324,10 +324,18 @@ function dropdown(id, x, label, options, selected, change) {
 }
 
 function moduleMeta(key) {
+  // This represents the module as a whole for the module-level click
+  // handler, not any one chip - always force efuse to "All" so opening a
+  // module shows every chip's data, same as the shared moduleDetailsUrl()
+  // helper in interaction.js already does. Previously this returned
+  // chips[first] whenever at least one chip had data, i.e. whichever
+  // chip happened to be first in iteration order (normally chip 0) -
+  // silently pinning the details dashboard to that one chip's eFuse
+  // instead of showing the whole module.
   const chips = valuesByHardware[key] || {};
   const first = Object.keys(chips)[0];
-  if (first !== undefined) return chips[first];
-  return { module: String(key || ""), efuse: "All" };
+  const module = first !== undefined ? chips[first].module : String(key || "");
+  return { module: module, efuse: "All" };
 }
 
 function barrelCard(view, width, height) {
