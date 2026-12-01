@@ -46,15 +46,51 @@ cd ../Ph2_ACF
 
 This is done once per module, on the central VM, by whoever administers it
 (not something your own machine needs direct DB access for). Give them your
-module's section/position and each chip's eFuse code, and have them run:
+module's section/position and each chip's eFuse code, and have them run
+`./add_module.sh` either interactively or with arguments.
 
-```bash
-./add_module.sh
+**Interactive** - run it with no arguments and answer each prompt:
+
+```
+=== Observed module tool ===
+
+Add or remove an observed module? [add/remove]: add
+Section (TBPX/TFPX/TEPX): TBPX
+Layer number: 2
+Ring number: 3
+Ladder (phi/rod position): 5
+
+  Computed placement_key: ...  (raw DetId: ...)
+  Found: <device type> (4 chips)
+
+Module serial number: <YOUR_MODULE_SERIAL>
+  chip0 efuse: <efuse0>
+  chip1 efuse: <efuse1>
+  chip2 efuse: <efuse2>
+  chip3 efuse: <efuse3>
+
+About to add:
+  placement_key : ...
+  module_serial : <YOUR_MODULE_SERIAL>
+  chip0 efuse   : <efuse0>
+  ...
+Commit this? [y/n]: y
 ```
 
-with no arguments - it drops into an interactive prompt and asks for each
-value (section, layer/disk, ring, ladder or plus-z, module serial, and each
-chip's eFuse code in chip0/chip1/.../order) one at a time.
+For TFPX/TEPX, "Ladder" is replaced by "Which end? (+z/-z):" instead.
+
+**With arguments** - same result, no prompts:
+
+```bash
+./add_module.sh \
+  --section TBPX --layer 2 --ring 3 --ladder 5 \
+  --module-serial <YOUR_MODULE_SERIAL> \
+  --chip-efuse <efuse0> <efuse1> <efuse2> <efuse3>
+```
+
+(`--plus-z` instead of `--ladder` for TFPX/TEPX.) Add `--dry-run` to either
+form first if you just want to see the computed placement without writing
+anything, and `--remove` to take a module back out.
 
 Once added, this stack's cabling-DB sync picks the module up automatically -
 nothing else to do for this step.
