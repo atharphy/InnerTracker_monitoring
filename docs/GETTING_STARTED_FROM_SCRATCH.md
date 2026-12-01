@@ -90,10 +90,14 @@ Open `config/paths.conf` and fill in `PH2ACF_MONITORING_CSV` - the absolute
 path to the directory Ph2_ACF writes monitoring CSVs to for your run. It's
 the same thing as `csv_output_directory` in `csvMonitoringSettings.conf`
 (defaults to `monitoring_csv`), except written relative to your hardware
-XML's own directory instead of absolute. So if your XML is at
+XML's own directory instead of absolute. It changes every run, so you'll
+be setting this each time. For example, if your XML is at
 `/home/you/run1/CMSIT.xml` and `csv_output_directory` is left at its
-default, you'd put `/home/you/run1/monitoring_csv` here. It changes every
-run, so you'll be setting this each time.
+default, you'd put:
+
+```
+PH2ACF_MONITORING_CSV=/home/you/run1/monitoring_csv
+```
 
 Everything else already defaults correctly: `PH2ACF_MONITORING_CONFIG`
 picks itself up from your sourced Ph2_ACF (step 3) the first time you run
