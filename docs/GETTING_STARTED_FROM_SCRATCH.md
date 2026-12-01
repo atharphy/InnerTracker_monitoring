@@ -166,6 +166,18 @@ takes the same position flags to undo it, and `scripts/cabling_db_client.sh expo
 Once added, this stack's cabling-DB sync picks the module up automatically
 (it uses this same API) - nothing else to do for this step.
 
+### Optional: only monitor part of a run
+
+By default every register is monitored for the whole run. To only monitor
+during specific points of a calibration's progress (e.g. just the start
+and end of a scurve), edit `Ph2_ACF/settings/csvMonitoringSettings.conf`
+and uncomment that calibration's two lines:
+
+```
+calibration.scurve.monitor_schedule = percent
+calibration.scurve.monitor_percent_windows = 0-10,90-100
+```
+
 ## 8. Run a calibration with CMSITminiDAQ
 
 ```bash
