@@ -203,7 +203,7 @@ if [[ ! -f "${SEED_3D}" ]]; then
   fi
 fi
 
-if [[ -n "${CABLING_DB_HOST:-}" ]]; then
+if [[ -n "${CABLING_DB_HOST:-}" && ( -z "${CABLING_DB_API_URL:-}" || -z "${CABLING_DB_API_KEY:-}" ) ]]; then
   echo "=== Cabling DB connectivity ==="
   if ssh -o BatchMode=yes -o ConnectTimeout=5 "${CABLING_DB_HOST}" true 2>/dev/null; then
     echo "Passwordless SSH to ${CABLING_DB_HOST} already works - nothing to do."

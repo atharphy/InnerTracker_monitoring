@@ -68,11 +68,13 @@ is exactly what the next step asks for.
 
 ## 5. Add your module to the cabling DB
 
-If the central instance has the cabling DB API enabled (`CABLING_DB_API_ENABLED=true`
-on the VM), you can do this yourself from your own machine, no SSH login
-needed - just an API key. With `CABLING_DB_API_URL`/`CABLING_DB_API_KEY` set
-in your `paths.conf` (step 7), run `scripts/cabling_db_client.sh` with no
-arguments for the same interactive prompts as `add_module.sh` below:
+Do this yourself from your own machine with `scripts/cabling_db_client.sh` -
+no SSH login to the central instance, no firewall rule, nothing for anyone
+to administer on your behalf. It talks to the cabling DB API over HTTP,
+authenticated with a shared key (`CABLING_DB_API_URL`/`CABLING_DB_API_KEY`
+in your `paths.conf`, step 7 - ask whoever runs the central instance for the
+key; the URL already defaults to the VM). Run it with no arguments for the
+same interactive prompts as `add_module.sh`:
 
 ```
 === Observed module tool ===
@@ -112,57 +114,8 @@ scripts/cabling_db_client.sh add \
 takes the same position flags to undo it, and `scripts/cabling_db_client.sh export
 [--section S]` fetches the current cabling CSV(s) the same way.
 
-If the API isn't enabled, this is done once per module, on the central VM,
-by whoever administers it instead (not something your own machine needs
-direct DB access for). Give them your module's section/position and each
-chip's eFuse code, and have them run `./add_module.sh` either interactively
-or with arguments.
-
-**Interactive** - run it with no arguments and answer each prompt:
-
-```
-=== Observed module tool ===
-
-Add or remove an observed module? [add/remove]: add
-Section (TBPX/TFPX/TEPX): TBPX
-Layer number: 2
-Ring number: 3
-Ladder (phi/rod position): 5
-
-  Computed placement_key: ...  (raw DetId: ...)
-  Found: <device type> (4 chips)
-
-Module serial number: <YOUR_MODULE_SERIAL>
-  chip0 efuse: <efuse0>
-  chip1 efuse: <efuse1>
-  chip2 efuse: <efuse2>
-  chip3 efuse: <efuse3>
-
-About to add:
-  placement_key : ...
-  module_serial : <YOUR_MODULE_SERIAL>
-  chip0 efuse   : <efuse0>
-  ...
-Commit this? [y/n]: y
-```
-
-For TFPX/TEPX, "Ladder" is replaced by "Which end? (+z/-z):" instead.
-
-**With arguments** - same result, no prompts:
-
-```bash
-./add_module.sh \
-  --section TBPX --layer 2 --ring 3 --ladder 5 \
-  --module-serial <YOUR_MODULE_SERIAL> \
-  --chip-efuse <efuse0> <efuse1> <efuse2> <efuse3>
-```
-
-(`--plus-z` instead of `--ladder` for TFPX/TEPX.) Add `--dry-run` to either
-form first if you just want to see the computed placement without writing
-anything, and `--remove` to take a module back out.
-
-Once added, this stack's cabling-DB sync picks the module up automatically -
-nothing else to do for this step.
+Once added, this stack's cabling-DB sync picks the module up automatically
+(it uses this same API) - nothing else to do for this step.
 
 ## 6. Turn on CSV monitoring in your hardware XML
 
@@ -191,10 +144,9 @@ own:
   directory Ph2_ACF writes to for your run (next to your hardware XML, inside
   whatever directory you run Ph2_ACF from). This is genuinely per-run, so
   there's no way to default it for you.
-- **`CABLING_DB_API_KEY`** - only if you want to use `scripts/cabling_db_client.sh`
-  in step 5 (adding/removing modules without an SSH login). Ask whoever runs
-  the central instance for the shared key; `CABLING_DB_API_URL` already
-  defaults to the VM.
+- **`CABLING_DB_API_KEY`** - needed for `scripts/cabling_db_client.sh` in
+  step 5. Ask whoever runs the central instance for the shared key;
+  `CABLING_DB_API_URL` already defaults to the VM.
 
 Everything else already defaults correctly for a normal setup:
 `PH2ACF_MONITORING_CONFIG` auto-detects itself from your sourced Ph2_ACF
@@ -207,16 +159,12 @@ bin/bootstrap.sh    # one-time: downloads Grafana/Prometheus, renders config
 bin/start_all.sh
 ```
 
-`bin/bootstrap.sh` also checks whether your machine can already reach the
-cabling DB over SSH. If it can't, it generates a key and prints the exact
-command to send to whoever administers the VM - they run it once
-(`scripts/allow_ssh_key.sh "<your key>" "<your machine's name>"`) and you're
-trusted from then on.
-
-If this is the very first machine ever sending data to the central instance,
-the VM administrator also needs to allow your machine through its firewall
-once, with `scripts/allow_client.sh <your-ip> 9095 "<your machine's name>"`
-run on the VM.
+If this is the very first machine ever sending data to the central
+instance, the VM administrator needs to allow your machine through its
+firewall once, with `scripts/allow_client.sh <your-ip> 9095 "<your
+machine's name>"` run on the VM. This is separate from the cabling DB API
+in step 5 - it's only for your own Prometheus forwarding its metrics to the
+central one.
 
 ## 8. Run a calibration with CMSITminiDAQ
 

@@ -104,53 +104,49 @@ start if it's unset, rather than silently watching a guessed-wrong
 directory and serving metrics with zero samples forever with nothing to
 say why.
 
-### The cabling DB, and getting SSH access to it set up
+### The cabling DB API
 
-`CABLING_DB_HOST`/`CABLING_DB_EXPORT_DIR` in `paths.conf.example` already
-default to the real cabling DB host (`root@cmx-trk-prometheus-instance.cern.ch`,
-a literal `user@host` - no `~/.ssh/config` alias needed for this to work) and
-the real path there. Leave `CABLING_DB_HOST` empty instead only if the
-cabling DB and its `export.py` tooling happen to be local to this same
-machine; `components/cabling_db/sync_cabling.sh` picks the right mode
-automatically either way, and also works as a one-shot:
-`sync_cabling.sh --once`.
+Adding/removing a module or exporting the DB all go through
+`components/cabling_api` - a small HTTP API running on whichever machine
+hosts the cabling DB (the VM), authenticated with a single shared
+`CABLING_DB_API_KEY`. Nothing to request from an administrator per machine,
+no firewall rule per machine, no SSH key to generate or get trusted - every
+machine just needs the same `CABLING_DB_API_URL` (already defaults to the
+VM) and `CABLING_DB_API_KEY` (ask whoever runs the central instance for it)
+in its own `paths.conf`.
 
-This needs passwordless SSH to that host, which `bin/bootstrap.sh` checks
-for automatically every run:
+- `scripts/cabling_db_client.sh` (interactive, or with `add`/`remove`/
+  `export` and flags) is how you add/remove a module or pull the current
+  CSV export - see `docs/GETTING_STARTED_FROM_SCRATCH.md` step 5 for the
+  exact prompts.
+- `components/cabling_db/sync_cabling.sh` (the background watcher that
+  keeps the geometry YAMLs, and so the 3D/location dashboards, up to date)
+  uses this same API automatically whenever `CABLING_DB_API_URL`/
+  `CABLING_DB_API_KEY` are set - verified to produce byte-for-byte
+  identical YAML output to the older SSH-based path.
+- Only the machine actually hosting the cabling DB sets
+  `CABLING_DB_API_ENABLED=true` and runs the API itself (via
+  `bin/start_all.sh`/`components/grafana/start_grafana.sh`, which starts it
+  automatically when enabled) - never set this on a normal client machine.
 
-- **Already works?** Prints a one-line confirmation, nothing else to do -
-  this is the normal case once it's been set up once.
-- **Doesn't work yet?** Generates a passphrase-less SSH key for you if you
-  don't already have one (needed for `sync_cabling.sh`'s own unattended
-  background loop to use it without being prompted), then prints the exact
-  `scripts/allow_ssh_key.sh "<your public key>" "<label>"` command for
-  whoever administers `CABLING_DB_HOST` to run **there** - trusting a new
-  machine's key is still their call to make, the same one-time,
-  per-machine decision as `scripts/allow_client.sh` is for the Prometheus
-  firewall rule above. Nothing else is blocked on this either way -
-  cabling-DB sync just retries on its own interval (`CABLING_SYNC_INTERVAL`,
-  default 60s) until it succeeds.
+This key isn't tied to any one machine - anyone holding it can add/remove
+modules or export the DB, so treat it like a password and generate it with
+something like `openssl rand -hex 24` rather than typing something
+memorable.
 
-### The cabling DB API - no SSH login needed at all
+<details>
+<summary>Fallback: SSH instead of the API</summary>
 
-If you'd rather not deal with SSH keys for the cabling DB, there's a second
-option: `components/cabling_api` runs a small HTTP API on whichever machine
-hosts the cabling DB, authenticated with a single shared `CABLING_DB_API_KEY`
-instead of a per-machine SSH trust decision. Set `CABLING_DB_API_ENABLED=true`
-on that machine only (never on a normal client) and `CABLING_DB_API_URL`/
-`CABLING_DB_API_KEY` everywhere else, and:
-
-- `scripts/cabling_db_client.sh add/remove` replaces logging into that
-  machine to run `add_module.sh` yourself.
-- `components/cabling_db/sync_cabling.sh` automatically prefers the API
-  over SSH the moment `CABLING_DB_API_URL`/`CABLING_DB_API_KEY` are both
-  set - same geometry YAML output either way (verified byte-for-byte
-  identical against the SSH path), just without needing SSH access at all.
-
-Unlike the SSH-key trust above, this key isn't tied to any one machine -
-anyone holding it can add/remove modules or export the DB, so treat it like
-a password and generate it with something like `openssl rand -hex 24`
-rather than typing something memorable.
+If the API isn't available, `CABLING_DB_HOST`/`CABLING_DB_EXPORT_DIR` in
+`paths.conf.example` still work as before - `sync_cabling.sh` falls back to
+SSH+`export.py` automatically whenever the API vars aren't set. This needs
+passwordless SSH to `CABLING_DB_HOST`, which `bin/bootstrap.sh` checks for
+automatically (only when the API isn't configured) and, if it doesn't work
+yet, generates a key and prints the exact `scripts/allow_ssh_key.sh
+"<your public key>" "<label>"` command for whoever administers that host
+to run there. Adding a module this way means logging into that host
+yourself to run `add_module.sh`.
+</details>
 
 ### Sending data to the central instance
 
