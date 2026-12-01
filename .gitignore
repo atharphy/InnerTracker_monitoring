@@ -43,3 +43,6 @@ dashboards/shared_config/*.log
 dashboards/shared_config/*.lock
 
 .DS_Store
+
+__pycache__/
+*.pyc
